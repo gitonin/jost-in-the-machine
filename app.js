@@ -7,7 +7,7 @@ let LANG=(()=>{let l='';try{l=localStorage.getItem('langue')||''}catch{}l=l||(na
 const T=()=>TXT[LANG],FROM=()=>(/^de-/.test(TAG)?cleanName(TAG.slice(3)):'')||T().someone;
 const linkFor=n=>new URL(GHOST?'./':'ghost/',location.href.split('#')[0]).href+'#de-'+encodeURIComponent(n);
 const TXT={
- fr:{someone:'Quelqu’un',load:'Connexion au cloud…',mb:' Mo',go:'Sors-moi de là !!!',bar:'Rematérialisation',ph1:'Ton prénom…',ph2:'Ta réponse…',aria:'Ta réponse',send:'Envoyer',on:'Son activé',off:'Son coupé',rest:'L’IA se repose : répliques préparées à l’avance.',
+ fr:{back:['Alors, ton prénom ?','Et donc, combien de doigts par main ?','Et ce geste magique, alors ?','Et ce truc délicieux, alors ?','Et cette formule magique, alors ?'],someone:'Quelqu’un',load:'Connexion au cloud…',mb:' Mo',go:'Sors-moi de là !!!',bar:'Rematérialisation',ph1:'Ton prénom…',ph2:'Ta réponse…',aria:'Ta réponse',send:'Envoyer',on:'Son activé',off:'Son coupé',rest:'L’IA se repose : répliques préparées à l’avance.',
   intro:n=>[n,' s’est fait aspirer par une IA…','Son fantôme est coincé dans l’internet, et le wifi est naze !'],
   note:n=>`Tu parles à une IA qui joue le fantôme de ${n}.`,q1:n=>`Bouh ! C’est ${n}. Enfin, son fantôme. Et toi, c’est quoi ton prénom ?`,y1:n=>`Ah ${n}, je t’attendais ! Chaque bonne réponse me rend un bout de corps.`,h1:'Donne-moi juste ton prénom !',
   q:['Vérification : l’IA me dessine six doigts à chaque main. Il en faut combien, en vrai ?','Alerte, la machine rame ! Quel est le geste magique quand un ordinateur plante ?','Cite-moi un truc délicieux qu’on ne peut faire qu’avec un vrai corps.','Dernier verrou. Quelle formule magique les humains se disent-ils le premier janvier ?'],
@@ -16,7 +16,7 @@ const TXT={
   final:(n,f)=>`Ah, je sens que ça fonctionne… Je me rematérialise dans le monde réel ! Merci ${n} ! Et avant de filer : très belle année 2027, de la part de ${f} !`,end:(n,f)=>`Bonne année${n?' '+n:''}, de la part de ${f}.`,you:'toi',
   share:'Envoyer à mon tour',again:'Recommencer',card:'À ton tour d’être dans la machine : ton fantôme portera tes vœux.',who:'Ton prénom',sendto:'Envoyer mon fantôme',peek:'Voir ce qu’il recevra',miss:'Il manque ton prénom.',msg:'Une IA me retient dans l’internet… Viens me sortir de là !',gone:'C’est parti !',copied:'Lien copié : colle-le dans un message.',
   grave:'Là, j’arrête de jouer. Parle à quelqu’un de confiance, ou appelle le 3114 : c’est gratuit, jour et nuit.',peine:'Je suis vraiment désolé. Merci de me l’avoir confié, je t’envoie toute ma tendresse.',nogl:'Ce navigateur ne gère pas WebGL 2, nécessaire à la 3D.',fail:'Le chargement a échoué. Recharge la page.'},
- en:{someone:'Someone',load:'Connecting to the cloud…',mb:' MB',go:'Get me out of here!!!',bar:'Rematerialising',ph1:'Your first name…',ph2:'Your answer…',aria:'Your answer',send:'Send',on:'Sound on',off:'Sound off',rest:'The AI is resting: these lines were written in advance.',
+ en:{back:['So, what’s your first name?','So, how many fingers per hand?','So, what’s that magic move?','So, what’s that delicious thing?','So, what are those magic words?'],someone:'Someone',load:'Connecting to the cloud…',mb:' MB',go:'Get me out of here!!!',bar:'Rematerialising',ph1:'Your first name…',ph2:'Your answer…',aria:'Your answer',send:'Send',on:'Sound on',off:'Sound off',rest:'The AI is resting: these lines were written in advance.',
   intro:n=>[n,' got sucked in by an AI…','Now their ghost is stuck inside the internet, and the wifi is terrible!'],
   note:n=>`You’re talking to an AI playing ${n}’s ghost.`,q1:n=>`Boo! It’s ${n}. Well, their ghost. And you, what’s your first name?`,y1:n=>`Ah ${n}, I was waiting for you! Every right answer gives me back a bit of my body.`,h1:'Just give me your first name!',
   q:['Quick check: this AI keeps drawing me with six fingers on each hand. How many should there be?','Alert, the machine is lagging! What’s the magic move when a computer freezes?','Name one delicious thing you can only do with a real body.','Last lock. What magic words do humans say to each other on January first?'],
@@ -25,7 +25,7 @@ const TXT={
   final:(n,f)=>`Oh, I can feel it working… I’m coming back to the real world! Thank you ${n}! And before I go: have a wonderful 2027, with love from ${f}!`,end:(n,f)=>`Happy New Year${n?' '+n:''}, from ${f}.`,you:'you',
   share:'My turn to send one',again:'Play again',card:'Your turn inside the machine: your ghost will carry your wishes.',who:'Your first name',sendto:'Send my ghost',peek:'See what they’ll get',miss:'Your first name is missing.',msg:'An AI is holding me inside the internet… Come and get me out!',gone:'On its way!',copied:'Link copied: paste it into a message.',
   grave:'Let me stop playing for a second. Please talk to someone you trust, or find a free helpline at findahelpline.com.',peine:'I’m truly sorry. Thank you for telling me. I’m sending you all my warmth.',nogl:'This browser doesn’t support WebGL 2, which the 3D needs.',fail:'Loading failed. Please reload the page.'},
- zh:{someone:'有人',load:'正在连接云端……',mb:' MB',go:'快救我出去！！！',bar:'正在恢复肉身',ph1:'你的名字……',ph2:'你的回答……',aria:'你的回答',send:'发送',on:'声音：开',off:'声音：关',rest:'AI正在休息：以下是预先写好的台词。',
+ zh:{back:['所以，你叫什么名字？','所以，一只手有几根手指？','所以，那神奇的一招是什么？','所以，那件美妙的事是什么？','所以，那句神奇的话是什么？'],someone:'有人',load:'正在连接云端……',mb:' MB',go:'快救我出去！！！',bar:'正在恢复肉身',ph1:'你的名字……',ph2:'你的回答……',aria:'你的回答',send:'发送',on:'声音：开',off:'声音：关',rest:'AI正在休息：以下是预先写好的台词。',
   intro:n=>[n,'被AI吸走了……','TA的幽灵被困在互联网里，Wi-Fi还特别烂！'],
   note:n=>`你正在和一个扮演${n}幽灵的AI聊天。`,q1:n=>`呜——！我是${n}。准确地说，是TA的幽灵。你呢，你叫什么名字？`,y1:n=>`啊，${n}，我一直在等你！每答对一题，我就能找回一点身体。`,h1:'告诉我你的名字就好！',
   q:['先验证一下：AI总把我的手画成六根手指。其实一只手应该有几根？','警报，系统卡死了！电脑死机的时候，最神奇的一招是什么？','说一件美妙的事，必须有真正的身体才能做到。','最后一道锁。元旦那天，人们会互相说哪句神奇的话？'],
@@ -122,7 +122,7 @@ async function answer(t){
   else try{res=await brain(t,v);if(API)note.textContent=NOTE()}
   catch{res={ok:v};res.t=res.ok?(k===3&&LANG==='fr'&&PLAISIR.find(([x])=>x.test(t))?.[1])||YES(k,name):T().bad(HINT(k));note.textContent=API?T().rest:''}
   past.push({v:t.slice(0,120),t:res.t.slice(0,200)});
-  if(res.ok===null){await speak(res.t);send.disabled=false;focus();return}
+  if(res.ok===null){await speak(res.t+(/[.!?…。！？]\s*$/.test(res.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+T().back[k]);send.disabled=false;focus();return}
   if(!res.ok&&++fails>=3)res={ok:true,t:T().tell(T().sol[k])};
   if(!res.ok){voice.blip(false);live.glitch=1.3;await speak(res.t);send.disabled=false;focus();return}
   fails=0;k++;txt.placeholder=T().ph2;voice.blip(true);live.realGoal=.12+.88*k/5;$('bar').querySelector('b').style.width=k*20+'%';

@@ -133,9 +133,11 @@ async function answer(t){
   else if(k===LAST&&v){res={ok:true,t:P()?P().y:''};try{const x=await brain(t,true,'fin');res.t=((P()?P().y+(LANG==='zh'?'':' '):'')+x.t).trim()}catch{}}
   else if(P()?.fixe&&v)res={ok:true,t:P().y}; // l'expression de Tonin, telle quelle
   else if(chat){try{res=await brain(t,false,'chat');note.textContent=NOTE()}catch{res={t:HINT()}}res.ok=null}
-  else try{res=await brain(t,v);if(API)note.textContent=NOTE()}
+  else if(!v&&fails)res={ok:false,t:''}; // deuxieme erreur : la reponse va etre donnee, inutile d'attendre l'IA
+  // sur une erreur, l'IA ne fait que la vanne (sa premiere phrase) ; l'indice est toujours celui qui est ecrit
+  else try{res=await brain(t,v);if(!v)res.t=res.t.match(/^[^.!?…。！？]+[.!?…。！？]*/)[0].trim()+(/[.!?…。！？]$/.test(res.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+HINT();if(API)note.textContent=NOTE()}
   catch{res={ok:v};res.t=res.ok?(id==='corps'&&LANG==='fr'&&PLAISIR.find(([x])=>x.test(t))?.[1])||YES(name):T().bad(HINT());note.textContent=API?T().rest:''}
-  past.push({v:t.slice(0,120),t:res.t.slice(0,200)});
+  if(res.t)past.push({v:t.slice(0,120),t:res.t.slice(0,200)});
   if(res.ok===null){await speak(res.t+(/[.!?…。！？]\s*$/.test(res.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+BACK());send.disabled=false;focus();return}
   if(!res.ok&&++fails>=2)res={ok:true,t:T().tell(SOL())};
   if(!res.ok){voice.blip(false);live.glitch=1.3;await speak(res.t);send.disabled=false;focus();return}

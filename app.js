@@ -120,7 +120,7 @@ async function answer(t){
   if(!res.ok&&++fails>=3)res={ok:true,t:T().tell(T().sol[k])};
   if(!res.ok){voice.blip(false);live.glitch=1.3;await speak(res.t);send.disabled=false;focus();return}
   fails=0;k++;txt.placeholder=T().ph2;voice.blip(true);live.realGoal=.12+.88*k/5;$('bar').querySelector('b').style.width=k*20+'%';
-  if(k<5){await speak(res.t+(LANG==='zh'?'':' ')+Q(k));send.disabled=false;focus();return}
+  if(k<5){await speak(res.t+(/[.!?…。！？]\s*$/.test(res.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+Q(k));send.disabled=false;focus();return}
   form.style.visibility='hidden';if(res.t)await speak(res.t);const n=name||T().you;live.leaving=true;await speak(J?(PUBLIC?J[LANG].finalPublic(n):J[LANG].final):T().final(n,FROM()));await pause(150);
   live.glitch=1.4;live.talk=false;live.goal=1;ui.classList.remove('on');$('bar').classList.remove('on');voice.blip(true);
   const real=name&&name!==T().you?name:'';$('fin').textContent=J?J[LANG].end(real):T().end(real,FROM());$('who').value=real;ui.hidden=true;

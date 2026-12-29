@@ -94,10 +94,16 @@ const OK=[t=>/\p{Script=Han}|\p{L}{2}/u.test(t),
  t=>/red[ée]mar|rallum|[ée]tein|reboot|restart|d[ée]branch|reset|relanc|r[ée]initial|\boff\b|unplug|power|重启|关机|开机|重新启动|拔/i.test(t),
  t=>t.length>1&&!/calcul|math|[ée]quation|racine carr|tableur|excel|\bcod(er|ing|e)\b|program|e-?mails?\b|chatgpt|algorithm|spreadsheet|square root|数学|算数|计算|编程|写代码|邮件|表格/i.test(t),
  t=>/bon+n?e?s?\s*an+[ée]+|happy\s*new|meilleurs?\s*v(oe|œ)u|bonne\s*sant|best wishes|新年|元旦快乐|过年好|恭喜|春节快乐/i.test(t)];
-const Q=k=>k?T().q[k-1]:J?J[LANG].q1:T().q1(FROM()),HINT=k=>k?T().h[k-1]:T().h1,YES=(k,n)=>k?T().y[k-1]:J?J[LANG].y1(n):T().y1(n),LAST=4;
+const IDS=['prenom','doigts','redemarrer','corps','annee'],PERSO=J&&!PUBLIC;
+// le parcours : le prenom, puis trois questions (personnelles sur la page de Tonin)
+const PARCOURS=PERSO?['prenom','ville','sante','plat']:['prenom','doigts','corps','annee'],LAST=PARCOURS.length-1;
+const P=()=>PERSO&&J[LANG].perso[PARCOURS[k]],IX=()=>IDS.indexOf(PARCOURS[k]);
+const good=t=>PERSO&&J.ok[PARCOURS[k]]?J.ok[PARCOURS[k]].test(t):OK[IX()](t);
+const Q=()=>P()?P().q:IX()?T().q[IX()-1]:J?J[LANG].q1:T().q1(FROM()),HINT=()=>P()?P().h:IX()?T().h[IX()-1]:T().h1,YES=n=>P()?P().y:IX()?T().y[IX()-1]:J?J[LANG].y1(n):T().y1(n);
+const SOL=()=>P()?P().sol:T().sol[IX()],BACK=()=>P()?P().back:T().back[IX()];
 const PLAISIR=[[/mang|raclette|fromage|pizza|chocolat|g[aâ]teau|cr[eê]pe|boire|vin\b|caf[ée]|ap[ée]ro/i,'Arrête, je bave des pixels !'],[/c[aâ]lin|bras|bisou|embrass|baiser|caress/i,'Oh oui, ici on ne serre que des électrons.'],[/dans/i,'Moi, ici, je ne fais que buguer en rythme.'],[/nag|mer\b|plage|bain|piscine|surf|douche/i,'Le grand bain ! Ici, je ne plonge que dans des données.'],[/dorm|sieste|lit\b|couette/i,'Une vraie sieste… Moi, on me met juste en veille.'],[/march|cour|for[eê]t|montagne|v[ée]lo|ski|sport|rand/i,'De l’air, du vrai ! Mes jambes en frétillent.'],[/amour|sexe/i,'Hé ! Il y a peut-être des enfants dans ce cloud.']];
 // le visiteur parle a Tonin au lieu de repondre : on discute, ce n'est pas une erreur
-const CHAT=t=>/[?？]|^(qui|que|quoi|pourquoi|comment|o[uù]|quand|est-ce|es[- ]tu|t.es|tu |vous |what|why|who|how|where|when|are you|do you|can you|you )\b|^(你|为什么|怎么|谁|什么)|吗$/i.test(t.trim());
+const CHAT=t=>(/[?？]/.test(t)&&(t.trim().split(/\s+/).length>2||/\p{Script=Han}{3}/u.test(t)))||/^(qui|que|quoi|pourquoi|comment|o[uù]|quand|est-ce|es[- ]tu|t.es|tu |vous |what|why|who|how|where|when|are you|do you|can you|you )\b|^(你|为什么|怎么|谁|什么)|吗$/i.test(t.trim());
 let past=[];
 const GRAVE=/suicid|en finir|envie de mourir|me tuer|plus envie de vivre|kill myself|want to die|end my life|自杀|不想活|活不下去/i;
 const PEINE=/d[ée]c[ée]d|deuil|enterr|cancer|en phase terminale|est morte?\b|sont morts|suis (trop |tellement |si |tr[eè]s )?(seule?|triste)|sens (trop |tellement |si |tr[eè]s )?seule?|d[ée]pression|solitude|passed away|\b(he|she|they|mom|mum|dad) died|funeral|so lonely|feel(ing)? alone|depress|去世|过世|癌症|葬礼|孤独|抑郁|好寂寞/i;
@@ -111,29 +117,30 @@ const trim=(t,max)=>{const p=tidy(t).match(/[^.!?…。！？]+[.!?…。！？]
 async function brain(t,ok,mode){
   if(!API)throw 0;
   const c=new AbortController(),h=setTimeout(()=>c.abort(),12000);
-  try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({k,t,name,from:GHOST?FROM():'',ok:ok??null,lang:LANG,mode,h:past.slice(-6)})});if(!r.ok)throw 0;
+  try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({s:PARCOURS[k],t,name,from:GHOST?FROM():'',ok:ok??null,lang:LANG,mode,h:past.slice(-6)})});if(!r.ok)throw 0;
     const m=(await r.json()).text.match(/^(OUI|NON)\|\s*(.+)/i);if(!m)throw 0;const x=trim(m[2],LANG==='zh'?60:mode==='chat'?170:130);if(!x)throw 0;
     // garde-fous : mauvaise langue, ou indice qui donne la reponse -> replique preparee
     if(LANG==='zh'?!/\p{Script=Han}{3}/u.test(x):LANG==='en'?/[éèàêùç]|\b(c.est|je|pas|une|bonne|vous|tu)\b/i.test(x):/\p{Script=Han}/u.test(x))throw 0;
-    if(!ok&&k!==3&&k!==0&&OK[k](x))throw 0;
+    if(!ok&&!['prenom','corps'].includes(PARCOURS[k])&&good(x))throw 0;
     return{ok,t:x}}finally{clearTimeout(h)}
 }
 const firstName=t=>{const w=t.replace(/^\s*(salut|bonjour|hello|coucou|hey|hi|你好)[\s,!，！]*/i,'').replace(/^(moi,?\s*)?(c.?est|je m.appelle|je suis|moi|my name is|my name.s|i.m|i am|it.s|this is)\s+/i,'').replace(/^(我的名字是|我的名字叫|我叫|我是|叫我|叫)\s*/,'').match(/\p{Script=Han}{1,6}|[\p{L}-]{2,18}/u);return w?w[0][0].toUpperCase()+w[0].slice(1):T().you};
 async function answer(t){
   send.disabled=true;mine.textContent=t;live.busy=true;clear();say.className='wait';say.innerHTML='<i></i><i></i><i></i>';
-  const grave=GRAVE.test(t),peine=PEINE.test(t),chat=CHAT(t)&&(k===0||k===3||!OK[k](t)),v=!chat&&OK[k](t);if(k===0&&v&&!grave&&!peine)name=firstName(t);
+  const grave=GRAVE.test(t),peine=PEINE.test(t),id=PARCOURS[k],chat=CHAT(t)&&(id==='prenom'||id==='corps'||!good(t)),v=!chat&&good(t);if(k===0&&v&&!grave&&!peine)name=firstName(t);
   let res;
   if(grave)res={ok:true,t:T().grave};else if(peine)res={ok:true,t:T().peine};
-  else if(k===LAST&&v){const s=J&&!PUBLIC?J[LANG].sante:'';res={ok:true,t:s};try{const x=await brain(t,true,'fin');res.t=(x.t+(/[.!?…。！？]$/.test(x.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+s).trim()}catch{}}
-  else if(chat){try{res=await brain(t,false,'chat');note.textContent=NOTE()}catch{res={t:HINT(k)}}res.ok=null}
+  else if(k===LAST&&v){res={ok:true,t:P()?P().y:''};try{const x=await brain(t,true,'fin');res.t=((P()?P().y+(LANG==='zh'?'':' '):'')+x.t).trim()}catch{}}
+  else if(P()?.fixe&&v)res={ok:true,t:P().y}; // l'expression de Tonin, telle quelle
+  else if(chat){try{res=await brain(t,false,'chat');note.textContent=NOTE()}catch{res={t:HINT()}}res.ok=null}
   else try{res=await brain(t,v);if(API)note.textContent=NOTE()}
-  catch{res={ok:v};res.t=res.ok?(k===3&&LANG==='fr'&&PLAISIR.find(([x])=>x.test(t))?.[1])||YES(k,name):T().bad(HINT(k));note.textContent=API?T().rest:''}
+  catch{res={ok:v};res.t=res.ok?(id==='corps'&&LANG==='fr'&&PLAISIR.find(([x])=>x.test(t))?.[1])||YES(name):T().bad(HINT());note.textContent=API?T().rest:''}
   past.push({v:t.slice(0,120),t:res.t.slice(0,200)});
-  if(res.ok===null){await speak(res.t+(/[.!?…。！？]\s*$/.test(res.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+T().back[k]);send.disabled=false;focus();return}
-  if(!res.ok&&++fails>=3)res={ok:true,t:T().tell(T().sol[k])};
+  if(res.ok===null){await speak(res.t+(/[.!?…。！？]\s*$/.test(res.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+BACK());send.disabled=false;focus();return}
+  if(!res.ok&&++fails>=2)res={ok:true,t:T().tell(SOL())};
   if(!res.ok){voice.blip(false);live.glitch=1.3;await speak(res.t);send.disabled=false;focus();return}
-  fails=0;k++;txt.placeholder=T().ph2;voice.blip(true);live.realGoal=.12+.88*k/5;$('bar').querySelector('b').style.width=k*20+'%';
-  if(k<5){await speak(res.t+(/[.!?…。！？]\s*$/.test(res.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+Q(k));send.disabled=false;focus();return}
+  fails=0;k++;txt.placeholder=T().ph2;voice.blip(true);live.realGoal=.12+.88*k/PARCOURS.length;$('bar').querySelector('b').style.width=k/PARCOURS.length*100+'%';
+  if(k<PARCOURS.length){await speak(res.t+(/[.!?…。！？]\s*$/.test(res.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+Q());send.disabled=false;focus();return}
   form.style.visibility='hidden';if(res.t)await speak(res.t);const n=name||T().you;live.leaving=true;await speak(J?(PUBLIC?J[LANG].finalPublic(n):J[LANG].final):T().final(n,FROM()),J&&!PUBLIC?J[LANG].voix:null);await pause(150);
   live.glitch=1.4;live.talk=false;live.goal=1;ui.classList.remove('on');$('bar').classList.remove('on');voice.blip(true);
   const real=name&&name!==T().you?name:'';$('fin').textContent=J?J[LANG].end(real):T().end(real,FROM());$('who').value=real;ui.hidden=true;
@@ -151,7 +158,7 @@ document.querySelectorAll('#lang button').forEach(b=>b.addEventListener('click',
 const focus=()=>{if(matchMedia('(hover:hover)').matches)txt.focus()};
 form.addEventListener('submit',e=>{e.preventDefault();const t=txt.value.trim();if(!t||send.disabled)return;txt.value='';txt.blur();answer(t)});
 $('go').addEventListener('click',async()=>{voice.unlock();if(self.speechSynthesis&&LANG==='zh'){speechSynthesis.getVoices();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}$('go').disabled=true;$('intro').classList.remove('on');document.querySelector('h1').classList.add('off');live.intro=false;live.talk=true;live.glitch=1.2;live.frame(NEAR);
-  await pause(1300);$('intro').hidden=true;ui.classList.add('on','talk');$('bar').classList.add('on');$('snd').hidden=!voice.ctx;if(J&&!PUBLIC&&J[LANG].voix)vraie=voice.clip(J[LANG].voix.url);await speak(Q(0));form.hidden=note.hidden=false;focus()});
+  await pause(1300);$('intro').hidden=true;ui.classList.add('on','talk');$('bar').classList.add('on');$('snd').hidden=!voice.ctx;if(J&&!PUBLIC&&J[LANG].voix)vraie=voice.clip(J[LANG].voix.url);await speak(Q());form.hidden=note.hidden=false;focus()});
 $('snd').addEventListener('click',()=>{voice.on=!voice.on;voice.out.gain.value=voice.on?1:0;if(!voice.on)try{speechSynthesis.cancel()}catch{}$('snd').textContent=voice.on?T().on:T().off;$('snd').setAttribute('aria-pressed',voice.on)});
 if(J){$('insta').href='https://www.instagram.com/'+J.insta+'/';$('insta').hidden=false}
 $('again').addEventListener('click',()=>location.reload());

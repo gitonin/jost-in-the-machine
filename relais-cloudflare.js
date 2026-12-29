@@ -4,13 +4,17 @@ const SITE = 'https://gitonin.github.io';
 const MISTRAL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const MODELES = [MISTRAL, MISTRAL, '@cf/meta/llama-3.1-8b-instruct-fp8-fast']; // un second essai, puis un modèle de secours
 // question, réponse attendue, indice à donner sans dévoiler la réponse
-const ETAPES = [
-  ['Et toi, c’est quoi ton prénom ?', 'n’importe quel prénom', 'il te faut juste un prénom'],
-  ['L’IA me dessine six doigts à chaque main. Il en faut combien, en vrai ?', 'cinq', 'qu’il regarde sa propre main et compte'],
-  ['Quel est le geste magique quand un ordinateur plante ?', 'l’éteindre et le rallumer', 'penser au bouton que tout le monde essaie en premier'],
-  ['Cite-moi un truc délicieux qu’on ne peut faire qu’avec un vrai corps.', 'n’importe quel plaisir physique : manger, nager, danser, serrer quelqu’un dans ses bras…', 'quelque chose qui se mange, se sent ou se touche'],
-  ['Quelle formule magique les humains se disent-ils le premier janvier ?', 'bonne année', 'deux mots, à minuit pile, avec une bise'],
-];
+const ETAPES = {
+  prenom: ['Et toi, c’est quoi ton prénom ?', 'n’importe quel prénom', 'il te faut juste un prénom'],
+  doigts: ['L’IA me dessine six doigts à chaque main. Il en faut combien, en vrai ?', 'cinq', 'qu’il regarde sa propre main et compte'],
+  redemarrer: ['Quel est le geste magique quand un ordinateur plante ?', 'l’éteindre et le rallumer', 'penser au bouton que tout le monde essaie en premier'],
+  corps: ['Cite-moi un truc délicieux qu’on ne peut faire qu’avec un vrai corps.', 'n’importe quel plaisir physique : manger, nager, danser, serrer quelqu’un dans ses bras…', 'quelque chose qui se mange, se sent ou se touche'],
+  annee: ['Quelle formule magique les humains se disent-ils le premier janvier ?', 'bonne année', 'deux mots, à minuit pile, avec une bise'],
+  ville: ['Dans quelle ville je suis né ?', 'Calais', 'cette ville abrite six bourgeois célèbres, sculptés par Rodin'],
+  sante: ['Quand quelqu’un lève son verre et dit « santé », je réponds quoi à chaque fois ?', '« mais pas des pieds »', 'ça parle d’une partie du corps qui ne sent pas toujours la rose'],
+  plat: ['C’est quoi mon plat préféré ?', 'des frites et un œuf au plat', 'c’est doré, croustillant, avec du jaune au milieu'],
+};
+const ANCIEN = ['prenom', 'doigts', 'redemarrer', 'corps', 'annee'];
 const LANGUES = {
   fr: ['français', 'Réponds uniquement en français.', `OUI|Des escargots ! Enfin quelqu'un de plus lent que ma connexion.
 OUI|Danser ? Moi ici, je ne fais que buguer en rythme.
@@ -38,7 +42,7 @@ export default {
     if (req.method !== 'POST' || req.headers.get('origin') !== SITE) return json({ erreur: 'refus' }, 403);
     let d;
     try { const b = await req.text(); if (b.length > 5000) throw 0; d = JSON.parse(b); } catch { return json({ erreur: 'format' }, 400); }
-    const etape = Number.isInteger(d?.k) && ETAPES[d.k], t = String(d?.t ?? '').slice(0, 200).trim();
+    const id = typeof d?.s === 'string' ? d.s : ANCIEN[d?.k], etape = Object.hasOwn(ETAPES, id ?? '') && ETAPES[id], t = String(d?.t ?? '').slice(0, 200).trim();
     if (!etape || !t) return json({ erreur: 'format' }, 400);
     const nom = prenom(d.name), de = prenom(d.from), [langue, rappel, exemples] = LANGUES[d.lang === 'en' || d.lang === 'zh' ? d.lang : 'fr'];
 
@@ -50,16 +54,16 @@ Tu écris UNE ou DEUX phrases courtes, 150 caractères au maximum, qui rebondiss
 Ta ligne commence TOUJOURS par OUI| (réponse acceptée) ou NON| (réponse refusée).
 Exemples :
 ${exemples}`;
-    const verdict = d.ok === true ? 'La réponse est BONNE : commence par OUI| et réjouis-toi de ce que le visiteur a écrit, sans le contredire.'
+    const verdict = d.ok === true ? `La réponse est BONNE (réponse exacte : ${etape[1]}) : commence par OUI| et réjouis-toi de ce que le visiteur a écrit, sans le contredire.`
       : d.ok === false ? `La réponse est MAUVAISE : commence par NON|, taquine-le gentiment et donne cet indice : ${etape[2]}. Ne cite jamais la bonne réponse, même pour rire.`
       : `Réponse acceptée si c'est : ${etape[1]}. Sois bienveillant. Sinon NON|, avec cet indice : ${etape[2]}.`;
     const passe = (Array.isArray(d.h) ? d.h : []).slice(-6).map((x) => `VISITEUR : ${String(x?.v ?? '').slice(0, 120)}\nTOI : ${String(x?.t ?? '').slice(0, 200)}`).join('\n');
     const mission = d.mode === 'chat'
       ? `Le visiteur te parle ou te pose une question au lieu de répondre. Réponds-lui VRAIMENT, clairement, avec humour, en 130 caractères au maximum. N'écris aucune question et ne reparle pas de l'énigme en cours : la relance s'ajoute toute seule. Commence par OUI|`
       : d.mode === 'fin'
-        ? `Le visiteur vient de trouver la dernière formule, tu es presque libre. Remercie-le en UNE phrase chaleureuse qui rappelle un détail précis qu'il a donné plus tôt. Commence par OUI|`
+        ? `Le visiteur vient de trouver la dernière réponse, tu es presque libre. Remercie-le en UNE phrase chaleureuse qui rappelle un détail précis qu'il a donné plus tôt. Commence par OUI|`
         : verdict;
-    const tour = `${passe ? `Conversation jusqu'ici :\n${passe}\n\n` : ''}${d.k === 0 && d.ok ? 'C’est ta première réplique : salue le visiteur par son prénom et dis-lui que chaque bonne réponse te rend un bout de corps.\n' : ''}Question posée : ${etape[0]}
+    const tour = `${passe ? `Conversation jusqu'ici :\n${passe}\n\n` : ''}${id === 'prenom' && d.ok ? 'C’est ta première réplique : salue le visiteur par son prénom et dis-lui que chaque bonne réponse te rend un bout de corps.\n' : ''}Question posée : ${etape[0]}
 ${nom ? `Prénom du visiteur : ${nom}\n` : ''}Réponse du visiteur : ${JSON.stringify(t)}
 ${mission}
 ${rappel}`;

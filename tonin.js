@@ -8,6 +8,12 @@ self.TONIN = {
     y1: (n) => `Enchanté ${n} ! Chaque bonne réponse me rend un bout de corps.`,
     sante: 'Bonne année ! Et santé… mais pas des pieds !',
     final: 'Ah, je sens que ça fonctionne… Je me rematérialise dans le monde réel ! Je vois Luka !!! Youpiiiiii ! Envoie-moi un texto pour t’assurer que je suis bien revenu dans le monde physique.',
+    // enregistrement : robot -> vraie voix. Chaque morceau de texte, avec son début et sa fin en secondes.
+    voix: {
+      url: 'final-fr.mp3?v=1', fin: 10.95,
+      cues: [['Ah, ', 0.13, 0.42], ['je sens que ça fonctionne… ', 0.75, 1.85], ['Je me rematérialise dans le monde réel ! ', 2.55, 4.44],
+        ['Je vois Luka !!! ', 5.0, 5.95], ['Youpiiiiii ! ', 6.38, 7.02], ['Envoie-moi un texto pour t’assurer que je suis bien revenu dans le monde physique.', 7.5, 10.65]],
+    },
     finalPublic: (n) => `Ah, je sens que ça fonctionne… Je me rematérialise dans le monde réel ! Youpiiiiii ! Merci ${n}, et très belle année 2027 !`,
     end: (n) => `Bonne année${n ? ' ' + n : ''}, et merci de m’avoir sorti de là.`,
     sms: 'Envoyer un texto à Tonin', smsBody: 'Tonin, tu es bien revenu dans le monde physique ? Bonne année 2027 !',

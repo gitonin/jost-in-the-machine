@@ -55,7 +55,9 @@ const voice={on:true,ctx:null,id:0,wait:new Map(),
   // chinois : la voix du telephone, bien plus claire que la synthese embarquee
   native(){if(LANG!=='zh'||!this.on||!self.speechSynthesis)return null;const v=speechSynthesis.getVoices().filter(x=>/^(zh|cmn)[-_]?(CN|Hans)?/i.test(x.lang)&&!/HK|TW|yue/i.test(x.lang));return v.find(x=>/li-?mu|yunyang|yunxi|kangkang|male/i.test(x.name))||v[0]||null},
   tell(t,v,done){const u=new SpeechSynthesisUtterance(t.replace(/！+/g,'！'));u.voice=v;u.lang=v.lang;u.rate=.98;u.pitch=.8;u.onend=u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);this.u=u},
-  play(b){this.stop();const s=this.src=this.ctx.createBufferSource();s.buffer=b;s.connect(this.bus);s.start();return this.ctx.currentTime},
+  // enregistrement deja mixe (la vraie voix de Tonin) : il contourne les effets « machine »
+  async clip(url){if(!this.ctx)return null;try{const r=await fetch(url);if(!r.ok)return null;const d=await r.arrayBuffer();return await new Promise((a,b)=>this.ctx.decodeAudioData(d,a,b))}catch{return null}},
+  play(b,pur){this.stop();const s=this.src=this.ctx.createBufferSource();s.buffer=b;if(pur){s.connect(this.an);s.connect(this.out)}else s.connect(this.bus);s.start();return this.ctx.currentTime},
   stop(){try{self.speechSynthesis?.cancel()}catch{}try{this.src?.stop()}catch{}this.src=null},
   level(){if(!this.src)return 0;this.an.getByteTimeDomainData(this.buf);let q=0;for(const v of this.buf)q+=(v-128)**2;return Math.min(1,Math.sqrt(q/512)/26)},
   blip(ok){const c=this.ctx;if(!c||!this.on)return;(ok?[523,659,988]:[120,96]).forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.09;o.type=ok?'sine':'sawtooth';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(ok?.10:.07,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+(ok?.6:.25));o.connect(g);g.connect(this.comp);o.start(t);o.stop(t+.7)})}
@@ -63,7 +65,9 @@ const voice={on:true,ctx:null,id:0,wait:new Map(),
 // ====== le personnage : bouche, paupieres, tete ======
 const live={t:0,e:0,eg:0,cyE:1.2,fit(){},far:1,intro:true,talk:false,morph:0,goal:0,gone:0,leaving:false,real:.12,realGoal:.12,glitch:.9,ng:3,open:0,wide:1,blink:0,head:[0,0,0],q:'',i:0,cum:[],t0:0,aud:null,done:true,busy:false,nb:2.5,frame(){},
   now(){return this.aud!=null&&voice.ctx?voice.ctx.currentTime-this.aud:(performance.now()-this.t0)/1000},
-  start(q,b,wait){this.q=q;this.i=0;this.done=false;this.wait=wait;let t=0;const w=[...q].map(ch=>{const o=t;t+=/[.!?…。！？]/.test(ch)?.30:/[,;:，、：；—]/.test(ch)?.16:/\p{Script=Han}/u.test(ch)?.21:.058;return o});q=[...q];this.chars=q;const k=b?Math.max(.1,b.duration-.12)/t:1;this.cum=w.map(v=>v*k);this.len=b?b.duration:t;this.aud=null;this.t0=performance.now();if(b)this.aud=voice.play(b)},
+  start(q,b,wait,cues){this.q=q;this.i=0;this.done=false;this.wait=wait;let t=0;const w=[...q].map(ch=>{const o=t;t+=/[.!?…。！？]/.test(ch)?.30:/[,;:，、：；—]/.test(ch)?.16:/\p{Script=Han}/u.test(ch)?.21:.058;return o});q=[...q];this.chars=q;const k=b?Math.max(.1,b.duration-.12)/t:1;this.cum=w.map(v=>v*k);this.len=b?b.duration:t;
+    if(cues){let i=0;for(const[m,a,z]of cues){const c=[...m],o=w[i]??0,e=i+c.length<w.length?w[i+c.length]:t;for(let j=0;j<c.length&&i+j<w.length;j++)this.cum[i+j]=a+(z-a)*Math.min(1,(w[i+j]-o)/Math.max(.01,(e-o)*.93));i+=c.length}this.len=cues.fin}
+    this.aud=null;this.t0=performance.now();if(b)this.aud=voice.play(b,!!cues)},
   step(dt,time,calm){
     this.morph+=Math.max(-dt/1.6,Math.min(dt/1.6,this.goal-this.morph));this.real+=(this.realGoal-this.real)*(1-Math.exp(-dt*1.5));
     this.ng-=dt;if(this.ng<0){this.ng=2+Math.random()*4;if(!this.goal)this.glitch=Math.max(this.glitch,(1-this.real)*.75)}this.glitch*=Math.exp(-dt*2.6);
@@ -100,7 +104,8 @@ const PEINE=/d[ée]c[ée]d|deuil|enterr|cancer|en phase terminale|est morte?\b|s
 let k=0,fails=0,name='',asked=0,word=null,started=false;
 self.show=ch=>{if(ch===' '){word=null;say.append(' ');return}if(!word){word=document.createElement('span');say.append(word)}else if(/\p{Script=Han}/u.test(ch)&&!/^[A-Za-z0-9]/.test(ch)){word=document.createElement('span');say.append(word)}word.textContent+=ch};
 const clear=()=>{say.textContent='';say.className='';word=null};
-async function speak(t){t=tidy(t);$('sr').textContent=t;const v=voice.native(),b=v?null:await voice.make(t);clear();const w=new Promise(r=>live.end=r);live.busy=false;let st=null;if(v){st={fin:false};voice.tell(t,v,()=>st.fin=true)}live.start(t,b,st);await w}
+let vraie=null; // la phrase finale enregistree, chargee des le debut de la partie
+async function speak(t,rec){t=tidy(t);$('sr').textContent=t;const pur=rec&&voice.on&&await vraie,v=pur?null:voice.native(),b=pur||(v?null:await voice.make(t));clear();const w=new Promise(r=>live.end=r);live.busy=false;let st=null;if(v){st={fin:false};voice.tell(t,v,()=>st.fin=true)}live.start(t,b,st,pur?rec.cues.map(([m,a,z])=>[m.replace(/ ([!?:;])/g,'\u00a0$1'),a,z]).reduce((l,x)=>(l.push(x),l.fin=rec.fin,l),[]):null);await w}
 // garde les premieres phrases completes, sans question (la suivante s'ajoute toute seule)
 const trim=(t,max)=>{const p=tidy(t).match(/[^.!?…。！？]+[.!?…。！？]+|[^.!?…。！？]+$/g)||[];let o='';p.forEach((x,i)=>{const q=/[?？]\s*$/.test(x);if(q&&i>0)return;if(!/[.!?…。！？]\s*$/.test(x)&&i>0)return;if(o&&(o+x).length>max)return;o+=x});return o.trim().slice(0,240)};
 async function brain(t,ok,mode){
@@ -129,7 +134,7 @@ async function answer(t){
   if(!res.ok){voice.blip(false);live.glitch=1.3;await speak(res.t);send.disabled=false;focus();return}
   fails=0;k++;txt.placeholder=T().ph2;voice.blip(true);live.realGoal=.12+.88*k/5;$('bar').querySelector('b').style.width=k*20+'%';
   if(k<5){await speak(res.t+(/[.!?…。！？]\s*$/.test(res.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+Q(k));send.disabled=false;focus();return}
-  form.style.visibility='hidden';if(res.t)await speak(res.t);const n=name||T().you;live.leaving=true;await speak(J?(PUBLIC?J[LANG].finalPublic(n):J[LANG].final):T().final(n,FROM()));await pause(150);
+  form.style.visibility='hidden';if(res.t)await speak(res.t);const n=name||T().you;live.leaving=true;await speak(J?(PUBLIC?J[LANG].finalPublic(n):J[LANG].final):T().final(n,FROM()),J&&!PUBLIC?J[LANG].voix:null);await pause(150);
   live.glitch=1.4;live.talk=false;live.goal=1;ui.classList.remove('on');$('bar').classList.remove('on');voice.blip(true);
   const real=name&&name!==T().you?name:'';$('fin').textContent=J?J[LANG].end(real):T().end(real,FROM());$('who').value=real;ui.hidden=true;
   $('end').hidden=false;$('end').classList.add('wait0');live.fit();await pause(3600);$('end').classList.remove('wait0');
@@ -146,7 +151,7 @@ document.querySelectorAll('#lang button').forEach(b=>b.addEventListener('click',
 const focus=()=>{if(matchMedia('(hover:hover)').matches)txt.focus()};
 form.addEventListener('submit',e=>{e.preventDefault();const t=txt.value.trim();if(!t||send.disabled)return;txt.value='';txt.blur();answer(t)});
 $('go').addEventListener('click',async()=>{voice.unlock();if(self.speechSynthesis&&LANG==='zh'){speechSynthesis.getVoices();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}$('go').disabled=true;$('intro').classList.remove('on');document.querySelector('h1').classList.add('off');live.intro=false;live.talk=true;live.glitch=1.2;live.frame(NEAR);
-  await pause(1300);$('intro').hidden=true;ui.classList.add('on','talk');$('bar').classList.add('on');$('snd').hidden=!voice.ctx;await speak(Q(0));form.hidden=note.hidden=false;focus()});
+  await pause(1300);$('intro').hidden=true;ui.classList.add('on','talk');$('bar').classList.add('on');$('snd').hidden=!voice.ctx;if(J&&!PUBLIC&&J[LANG].voix)vraie=voice.clip(J[LANG].voix.url);await speak(Q(0));form.hidden=note.hidden=false;focus()});
 $('snd').addEventListener('click',()=>{voice.on=!voice.on;voice.out.gain.value=voice.on?1:0;if(!voice.on)try{speechSynthesis.cancel()}catch{}$('snd').textContent=voice.on?T().on:T().off;$('snd').setAttribute('aria-pressed',voice.on)});
 if(J){$('insta').href='https://www.instagram.com/'+J.insta+'/';$('insta').hidden=false}
 $('again').addEventListener('click',()=>location.reload());

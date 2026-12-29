@@ -1,0 +1,8 @@
+{
+  // Relais IA : Cloudflare lit ce fichier et branche Workers AI tout seul.
+  "name": "jost-relais",
+  "main": "relais-cloudflare.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "ai": { "binding": "AI" }
+}

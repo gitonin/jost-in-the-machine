@@ -92,17 +92,20 @@ const OK=[t=>/\p{Script=Han}|\p{L}{2}/u.test(t),
  t=>/bon+n?e?s?\s*an+[ée]+|happy\s*new|meilleurs?\s*v(oe|œ)u|bonne\s*sant|best wishes|新年|元旦快乐|过年好|恭喜|春节快乐/i.test(t)];
 const Q=k=>k?T().q[k-1]:J?J[LANG].q1:T().q1(FROM()),HINT=k=>k?T().h[k-1]:T().h1,YES=(k,n)=>k?T().y[k-1]:J?J[LANG].y1(n):T().y1(n),LAST=4;
 const PLAISIR=[[/mang|raclette|fromage|pizza|chocolat|g[aâ]teau|cr[eê]pe|boire|vin\b|caf[ée]|ap[ée]ro/i,'Arrête, je bave des pixels !'],[/c[aâ]lin|bras|bisou|embrass|baiser|caress/i,'Oh oui, ici on ne serre que des électrons.'],[/dans/i,'Moi, ici, je ne fais que buguer en rythme.'],[/nag|mer\b|plage|bain|piscine|surf|douche/i,'Le grand bain ! Ici, je ne plonge que dans des données.'],[/dorm|sieste|lit\b|couette/i,'Une vraie sieste… Moi, on me met juste en veille.'],[/march|cour|for[eê]t|montagne|v[ée]lo|ski|sport|rand/i,'De l’air, du vrai ! Mes jambes en frétillent.'],[/amour|sexe/i,'Hé ! Il y a peut-être des enfants dans ce cloud.']];
+// le visiteur parle a Tonin au lieu de repondre : on discute, ce n'est pas une erreur
+const CHAT=t=>/[?？]|^(qui|que|quoi|pourquoi|comment|o[uù]|quand|est-ce|es[- ]tu|t.es|tu |vous |what|why|who|how|where|when|are you|do you|can you|you )\b|^(你|为什么|怎么|谁|什么)|吗$/i.test(t.trim());
+let past=[];
 const GRAVE=/suicid|en finir|envie de mourir|me tuer|plus envie de vivre|kill myself|want to die|end my life|自杀|不想活|活不下去/i;
 const PEINE=/d[ée]c[ée]d|deuil|enterr|cancer|en phase terminale|est morte?\b|sont morts|suis (trop |tellement |si |tr[eè]s )?(seule?|triste)|sens (trop |tellement |si |tr[eè]s )?seule?|d[ée]pression|solitude|passed away|\b(he|she|they|mom|mum|dad) died|funeral|so lonely|feel(ing)? alone|depress|去世|过世|癌症|葬礼|孤独|抑郁|好寂寞/i;
 let k=0,fails=0,name='',asked=0,word=null,started=false;
 self.show=ch=>{if(ch===' '){word=null;say.append(' ');return}if(!word){word=document.createElement('span');say.append(word)}else if(/\p{Script=Han}/u.test(ch)&&!/^[A-Za-z0-9]/.test(ch)){word=document.createElement('span');say.append(word)}word.textContent+=ch};
 const clear=()=>{say.textContent='';say.className='';word=null};
 async function speak(t){t=tidy(t);$('sr').textContent=t;const v=voice.native(),b=v?null:await voice.make(t);clear();const w=new Promise(r=>live.end=r);live.busy=false;let st=null;if(v){st={fin:false};voice.tell(t,v,()=>st.fin=true)}live.start(t,b,st);await w}
-async function brain(t,ok){
+async function brain(t,ok,mode){
   if(!API)throw 0;
   const c=new AbortController(),h=setTimeout(()=>c.abort(),12000);
-  try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({k,t,name,from:GHOST?FROM():'',ok:ok??null,lang:LANG})});if(!r.ok)throw 0;
-    const m=(await r.json()).text.match(/^(OUI|NON)\|\s*(.+)/i);if(!m)throw 0;const x=tidy(m[2]).slice(0,190);
+  try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({k,t,name,from:GHOST?FROM():'',ok:ok??null,lang:LANG,mode,h:past.slice(-6)})});if(!r.ok)throw 0;
+    const m=(await r.json()).text.match(/^(OUI|NON)\|\s*(.+)/i);if(!m)throw 0;const x=tidy(m[2]).slice(0,mode?260:220);
     // garde-fous : mauvaise langue, ou indice qui donne la reponse -> replique preparee
     if(LANG==='zh'?!/\p{Script=Han}{3}/u.test(x):LANG==='en'?/[éèàêùç]|\b(c.est|je|pas|une|bonne|vous|tu)\b/i.test(x):/\p{Script=Han}/u.test(x))throw 0;
     if(!ok&&k!==3&&k!==0&&OK[k](x))throw 0;
@@ -111,12 +114,15 @@ async function brain(t,ok){
 const firstName=t=>{const w=t.replace(/^\s*(salut|bonjour|hello|coucou|hey|hi|你好)[\s,!，！]*/i,'').replace(/^(moi,?\s*)?(c.?est|je m.appelle|je suis|moi|my name is|my name.s|i.m|i am|it.s|this is)\s+/i,'').replace(/^(我的名字是|我的名字叫|我叫|我是|叫我|叫)\s*/,'').match(/\p{Script=Han}{1,6}|[\p{L}-]{2,18}/u);return w?w[0][0].toUpperCase()+w[0].slice(1):T().you};
 async function answer(t){
   send.disabled=true;mine.textContent=t;live.busy=true;clear();say.className='wait';say.innerHTML='<i></i><i></i><i></i>';
-  const grave=GRAVE.test(t),peine=PEINE.test(t),v=OK[k](t);if(k===0&&v&&!grave&&!peine)name=firstName(t);
+  const grave=GRAVE.test(t),peine=PEINE.test(t),chat=CHAT(t)&&(k===0||k===3||!OK[k](t)),v=!chat&&OK[k](t);if(k===0&&v&&!grave&&!peine)name=firstName(t);
   let res;
   if(grave)res={ok:true,t:T().grave};else if(peine)res={ok:true,t:T().peine};
-  else if(k===LAST&&v)res={ok:true,t:J&&!PUBLIC?J[LANG].sante:''};
+  else if(k===LAST&&v){const s=J&&!PUBLIC?J[LANG].sante:'';res={ok:true,t:s};try{const x=await brain(t,true,'fin');res.t=(x.t+(/[.!?…。！？]$/.test(x.t)?'':LANG==='zh'?'。':'.')+(LANG==='zh'?'':' ')+s).trim()}catch{}}
+  else if(chat){try{res=await brain(t,false,'chat');note.textContent=NOTE()}catch{res={t:HINT(k)}}res.ok=null}
   else try{res=await brain(t,v);if(API)note.textContent=NOTE()}
   catch{res={ok:v};res.t=res.ok?(k===3&&LANG==='fr'&&PLAISIR.find(([x])=>x.test(t))?.[1])||YES(k,name):T().bad(HINT(k));note.textContent=API?T().rest:''}
+  past.push({v:t.slice(0,120),t:res.t.slice(0,200)});
+  if(res.ok===null){await speak(res.t);send.disabled=false;focus();return}
   if(!res.ok&&++fails>=3)res={ok:true,t:T().tell(T().sol[k])};
   if(!res.ok){voice.blip(false);live.glitch=1.3;await speak(res.t);send.disabled=false;focus();return}
   fails=0;k++;txt.placeholder=T().ph2;voice.blip(true);live.realGoal=.12+.88*k/5;$('bar').querySelector('b').style.width=k*20+'%';

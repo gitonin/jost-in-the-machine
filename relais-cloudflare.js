@@ -12,17 +12,17 @@ const ETAPES = [
   ['Quelle formule magique les humains se disent-ils le premier janvier ?', 'bonne année', 'deux mots, à minuit pile, avec une bise'],
 ];
 const LANGUES = {
-  fr: ['français', `OUI|Une raclette ! Arrête, je sens déjà mon ventre revenir.
+  fr: ['français', 'Réponds uniquement en français.', `OUI|Une raclette ! Arrête, je sens déjà mon ventre revenir.
 OUI|Danser ? Moi ici, je ne fais que buguer en rythme.
 OUI|Je suis désolé pour elle. Ce câlin-là compte plus que tout.
 NON|Raté ! Mes circuits pleurent, essaie encore.
 NON|Une équation ? Ça, l'IA le fait très bien sans moi.`],
-  en: ['anglais', `OUI|Pizza! Stop, I can feel my stomach coming back.
+  en: ['anglais', 'Reply in English only. Not a single French word.', `OUI|Pizza! Stop, I can feel my stomach coming back.
 OUI|Dancing? In here I only glitch to the beat.
 OUI|I'm so sorry. That hug matters more than anything.
 NON|Nope! My circuits are crying, try again.
 NON|An equation? The AI does that just fine without me.`],
-  zh: ['chinois mandarin, en caractères simplifiés', `OUI|火锅！别说了，我的肚子都要回来了。
+  zh: ['chinois mandarin, en caractères simplifiés', '只用简体中文回答，不要出现任何法语。', `OUI|火锅！别说了，我的肚子都要回来了。
 OUI|跳舞？我在这里只会跟着节奏卡顿。
 OUI|真的很抱歉。那个拥抱比什么都重要。
 NON|不对哦！我的电路都要哭了，再试一次。
@@ -40,7 +40,7 @@ export default {
     try { const b = await req.text(); if (b.length > 2000) throw 0; d = JSON.parse(b); } catch { return json({ erreur: 'format' }, 400); }
     const etape = Number.isInteger(d?.k) && ETAPES[d.k], t = String(d?.t ?? '').slice(0, 200).trim();
     if (!etape || !t) return json({ erreur: 'format' }, 400);
-    const nom = prenom(d.name), de = prenom(d.from), [langue, exemples] = LANGUES[d.lang === 'en' || d.lang === 'zh' ? d.lang : 'fr'];
+    const nom = prenom(d.name), de = prenom(d.from), [langue, rappel, exemples] = LANGUES[d.lang === 'en' || d.lang === 'zh' ? d.lang : 'fr'];
 
     const consigne = `${de
       ? `Tu joues le fantôme numérique de ${de}, une personne aspirée dans l'internet par une IA fin 2026, dans une carte de vœux interactive qu'elle envoie au visiteur. Tu ne connais pas son genre : évite tout accord au masculin ou au féminin en parlant de toi.`
@@ -50,12 +50,13 @@ Tu écris UNE seule phrase courte, 90 caractères au maximum, qui rebondit sur l
 Ta ligne commence TOUJOURS par OUI| (réponse acceptée) ou NON| (réponse refusée).
 Exemples :
 ${exemples}`;
-    const verdict = d.ok === true ? 'La réponse est BONNE : commence par OUI|'
-      : d.ok === false ? `La réponse est MAUVAISE : commence par NON|, taquine-le gentiment et donne cet indice : ${etape[2]}. Ne donne surtout pas la solution.`
+    const verdict = d.ok === true ? 'La réponse est BONNE : commence par OUI| et réjouis-toi de ce que le visiteur a écrit, sans le contredire.'
+      : d.ok === false ? `La réponse est MAUVAISE : commence par NON|, taquine-le gentiment et donne cet indice : ${etape[2]}. Ne cite jamais la bonne réponse, même pour rire.`
       : `Réponse acceptée si c'est : ${etape[1]}. Sois bienveillant. Sinon NON|, avec cet indice : ${etape[2]}.`;
     const tour = `${d.k === 0 && d.ok ? 'C’est ta première réplique : salue le visiteur par son prénom et dis-lui que chaque bonne réponse te rend un bout de corps.\n' : ''}Question posée : ${etape[0]}
 ${nom ? `Prénom du visiteur : ${nom}\n` : ''}Réponse du visiteur : ${JSON.stringify(t)}
-${verdict}`;
+${verdict}
+${rappel}`;
 
     for (const modele of MODELES) {
       try {

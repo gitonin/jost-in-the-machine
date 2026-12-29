@@ -88,7 +88,7 @@ const tidy=t=>{t=t.replace(/[*_#«»"“”]/g,'').replace(/\s+/g,' ');return (L
 const OK=[t=>/\p{Script=Han}|\p{L}{2}/u.test(t),
  t=>/(^|\D)(5|10)(\D|$)|\b(cinq|dix|five|ten)\b|五|十/i.test(t),
  t=>/red[ée]mar|rallum|[ée]tein|reboot|restart|d[ée]branch|reset|relanc|r[ée]initial|\boff\b|unplug|power|重启|关机|开机|重新启动|拔/i.test(t),
- t=>t.length<2?false:null,
+ t=>t.length>1&&!/calcul|math|[ée]quation|racine carr|tableur|excel|\bcod(er|ing|e)\b|program|e-?mails?\b|chatgpt|algorithm|spreadsheet|square root|数学|算数|计算|编程|写代码|邮件|表格/i.test(t),
  t=>/bon+n?e?s?\s*an+[ée]+|happy\s*new|meilleurs?\s*v(oe|œ)u|bonne\s*sant|best wishes|新年|元旦快乐|过年好|恭喜|春节快乐/i.test(t)];
 const Q=k=>k?T().q[k-1]:J?J[LANG].q1:T().q1(FROM()),HINT=k=>k?T().h[k-1]:T().h1,YES=(k,n)=>k?T().y[k-1]:J?J[LANG].y1(n):T().y1(n),LAST=4;
 const PLAISIR=[[/mang|raclette|fromage|pizza|chocolat|g[aâ]teau|cr[eê]pe|boire|vin\b|caf[ée]|ap[ée]ro/i,'Arrête, je bave des pixels !'],[/c[aâ]lin|bras|bisou|embrass|baiser|caress/i,'Oh oui, ici on ne serre que des électrons.'],[/dans/i,'Moi, ici, je ne fais que buguer en rythme.'],[/nag|mer\b|plage|bain|piscine|surf|douche/i,'Le grand bain ! Ici, je ne plonge que dans des données.'],[/dorm|sieste|lit\b|couette/i,'Une vraie sieste… Moi, on me met juste en veille.'],[/march|cour|for[eê]t|montagne|v[ée]lo|ski|sport|rand/i,'De l’air, du vrai ! Mes jambes en frétillent.'],[/amour|sexe/i,'Hé ! Il y a peut-être des enfants dans ce cloud.']];
@@ -102,7 +102,11 @@ async function brain(t,ok){
   if(!API)throw 0;
   const c=new AbortController(),h=setTimeout(()=>c.abort(),12000);
   try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({k,t,name,from:GHOST?FROM():'',ok:ok??null,lang:LANG})});if(!r.ok)throw 0;
-    const m=(await r.json()).text.match(/^(OUI|NON)\|\s*(.+)/i);if(!m)throw 0;return{ok:ok??/oui/i.test(m[1]),t:tidy(m[2]).slice(0,190)}}finally{clearTimeout(h)}
+    const m=(await r.json()).text.match(/^(OUI|NON)\|\s*(.+)/i);if(!m)throw 0;const x=tidy(m[2]).slice(0,190);
+    // garde-fous : mauvaise langue, ou indice qui donne la reponse -> replique preparee
+    if(LANG==='zh'?!/\p{Script=Han}{3}/u.test(x):LANG==='en'?/[éèàêùç]|\b(c.est|je|pas|une|bonne|vous|tu)\b/i.test(x):/\p{Script=Han}/u.test(x))throw 0;
+    if(!ok&&k!==3&&k!==0&&OK[k](x))throw 0;
+    return{ok,t:x}}finally{clearTimeout(h)}
 }
 const firstName=t=>{const w=t.replace(/^\s*(salut|bonjour|hello|coucou|hey|hi|你好)[\s,!，！]*/i,'').replace(/^(moi,?\s*)?(c.?est|je m.appelle|je suis|moi|my name is|my name.s|i.m|i am|it.s|this is)\s+/i,'').replace(/^(我的名字是|我的名字叫|我叫|我是|叫我|叫)\s*/,'').match(/\p{Script=Han}{1,6}|[\p{L}-]{2,18}/u);return w?w[0][0].toUpperCase()+w[0].slice(1):T().you};
 async function answer(t){
@@ -112,7 +116,7 @@ async function answer(t){
   if(grave)res={ok:true,t:T().grave};else if(peine)res={ok:true,t:T().peine};
   else if(k===LAST&&v)res={ok:true,t:J&&!PUBLIC?J[LANG].sante:''};
   else try{res=await brain(t,v);if(API)note.textContent=NOTE()}
-  catch{res={ok:v??true};res.t=res.ok?(k===3&&LANG==='fr'&&PLAISIR.find(([x])=>x.test(t))?.[1])||YES(k,name):T().bad(HINT(k));note.textContent=API?T().rest:''}
+  catch{res={ok:v};res.t=res.ok?(k===3&&LANG==='fr'&&PLAISIR.find(([x])=>x.test(t))?.[1])||YES(k,name):T().bad(HINT(k));note.textContent=API?T().rest:''}
   if(!res.ok&&++fails>=3)res={ok:true,t:T().tell(T().sol[k])};
   if(!res.ok){voice.blip(false);live.glitch=1.3;await speak(res.t);send.disabled=false;focus();return}
   fails=0;k++;txt.placeholder=T().ph2;voice.blip(true);live.realGoal=.12+.88*k/5;$('bar').querySelector('b').style.width=k*20+'%';

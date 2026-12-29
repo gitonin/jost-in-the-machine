@@ -101,11 +101,13 @@ let k=0,fails=0,name='',asked=0,word=null,started=false;
 self.show=ch=>{if(ch===' '){word=null;say.append(' ');return}if(!word){word=document.createElement('span');say.append(word)}else if(/\p{Script=Han}/u.test(ch)&&!/^[A-Za-z0-9]/.test(ch)){word=document.createElement('span');say.append(word)}word.textContent+=ch};
 const clear=()=>{say.textContent='';say.className='';word=null};
 async function speak(t){t=tidy(t);$('sr').textContent=t;const v=voice.native(),b=v?null:await voice.make(t);clear();const w=new Promise(r=>live.end=r);live.busy=false;let st=null;if(v){st={fin:false};voice.tell(t,v,()=>st.fin=true)}live.start(t,b,st);await w}
+// garde les premieres phrases completes, sans question (la suivante s'ajoute toute seule)
+const trim=(t,max)=>{const p=tidy(t).match(/[^.!?…。！？]+[.!?…。！？]+|[^.!?…。！？]+$/g)||[];let o='';p.forEach((x,i)=>{const q=/[?？]\s*$/.test(x);if(q&&i>0)return;if(!/[.!?…。！？]\s*$/.test(x)&&i>0)return;if(o&&(o+x).length>max)return;o+=x});return o.trim().slice(0,240)};
 async function brain(t,ok,mode){
   if(!API)throw 0;
   const c=new AbortController(),h=setTimeout(()=>c.abort(),12000);
   try{const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({k,t,name,from:GHOST?FROM():'',ok:ok??null,lang:LANG,mode,h:past.slice(-6)})});if(!r.ok)throw 0;
-    const m=(await r.json()).text.match(/^(OUI|NON)\|\s*(.+)/i);if(!m)throw 0;const x=tidy(m[2]).slice(0,mode?260:220);
+    const m=(await r.json()).text.match(/^(OUI|NON)\|\s*(.+)/i);if(!m)throw 0;const x=trim(m[2],LANG==='zh'?60:mode==='chat'?170:130);if(!x)throw 0;
     // garde-fous : mauvaise langue, ou indice qui donne la reponse -> replique preparee
     if(LANG==='zh'?!/\p{Script=Han}{3}/u.test(x):LANG==='en'?/[éèàêùç]|\b(c.est|je|pas|une|bonne|vous|tu)\b/i.test(x):/\p{Script=Han}/u.test(x))throw 0;
     if(!ok&&k!==3&&k!==0&&OK[k](x))throw 0;

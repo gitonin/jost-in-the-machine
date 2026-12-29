@@ -66,7 +66,7 @@ ${rappel}`;
 
     for (const modele of MODELES) {
       try {
-        const r = await env.AI.run(modele, { messages: [{ role: 'system', content: consigne }, { role: 'user', content: tour }], max_tokens: 130, temperature: 0.75 });
+        const r = await env.AI.run(modele, { messages: [{ role: 'system', content: consigne }, { role: 'user', content: tour }], max_tokens: 130, temperature: 0.65 });
         const texte = r?.response ?? r?.choices?.[0]?.message?.content ?? '';
         const ligne = String(texte).split('\n').map((l) => l.trim()).find((l) => l.length > 3) ?? '';
         const m = ligne.match(/^\W*(OUI|NON)\s*[|｜:：,.!-]+\s*(.+)$/i);

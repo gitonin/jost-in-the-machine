@@ -72,7 +72,7 @@ small{text-align:center;font-size:13px;color:#b3c4f2}
 </div>
 <button id="snd" aria-pressed="true" hidden>Son activé</button>
 <p id="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
-<script>self.PAGE="ghost"</script><script src="../config.js"></script>
+<script>self.PAGE="ghost"</script><script src="../config.js?v=2"></script>
 <script>
 // ====== trois liens : le mien (texto), #public (sans texto), #de-Prenom (le fantome de celui qui envoie) ======
 const INSTA=''; // identifiant Instagram, sans @
@@ -155,9 +155,12 @@ async function brain(t,st,ok){
 const firstName=t=>{const w=t.replace(/^\s*(salut|bonjour|hello|coucou|hey)[\s,!]*/i,'').replace(/^(moi,?\s*)?(c.?est|je m.appelle|je suis|moi)\s+/i,'').match(/[\p{L}-]{2,18}/u);return w?w[0][0].toUpperCase()+w[0].slice(1):'toi'};
 async function answer(t){
   send.disabled=true;mine.textContent=t;live.busy=true;clear();say.className='wait';say.innerHTML='<i></i><i></i><i></i>';
-  const st=STEPS[k];if(k===0&&st.ok(t))name=firstName(t);
+  const st=STEPS[k];if(k===0&&st.ok(t)&&!/suicid|mourir|d[ée]c[ée]d|deuil/i.test(t))name=firstName(t);
   let v=st.ok(t),res;
-  if(k===4&&v)res={ok:true,t:''};
+  const grave=/suicid|en finir|envie de mourir|me tuer|plus envie de vivre/i.test(t),peine=/d[ée]c[ée]d|deuil|enterr|cancer|en phase terminale|est morte?\b|sont morts|suis (trop |tellement |si |tr[eè]s )?(seule?|triste)|sens (trop |tellement |si |tr[eè]s )?seule?|d[ée]pression|solitude/i.test(t);
+  if(grave)res={ok:true,t:'Là, j’arrête de jouer. Parle à quelqu’un de confiance, ou appelle le 3114 : c’est gratuit, jour et nuit.'};
+  else if(peine)res={ok:true,t:'Je suis vraiment désolé. Merci de me l’avoir confié, je t’envoie toute ma tendresse.'};
+  else if(k===4&&v)res={ok:true,t:''};
   else try{res=await Promise.race([brain(t,st,v),pause(asked++?13000:60000).then(()=>{throw 0})]);note.textContent=NOTE}
   catch{res={ok:v??true};res.t=res.ok?st.yes(name):'Aïe, mauvaise pioche. '+st.hint;note.textContent=API?'L’IA se repose : répliques préparées à l’avance.':''}
   if(!res.ok&&++fails>=3)res={ok:true,t:`Bon, je te souffle : ${k===0?'on dira que tu es mon héros':st.but.split(' :')[0]}. L’IA n’y a vu que du feu.`};

@@ -12,3 +12,5 @@ Carte de vœux 2027 interactive : https://gitonin.github.io/jost-in-the-machine/
   Reconstruire : `npx esbuild voix-source/worker.js --bundle --minify-whitespace --minify-syntax --format=iife --platform=browser --external:fs --external:path --outfile=voix.js`
 
 L'image et le personnage de Tonin ne sont pas réutilisables sans son accord.
+
+- `k7/` : Tonin K7, la copie à mettre sur l'écran d'accueil (page de test, sans lien depuis le jeu). `repliques.js` contient toutes ses phrases. `k7/#test` : vœux illimités.

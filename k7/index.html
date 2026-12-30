@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Tonin K7</title>
+<meta name="description" content="Une copie de Tonin, sur K7. Un peu abîmée, toujours de bonne humeur."><meta name="robots" content="noindex">
+<meta property="og:type" content="website"><meta property="og:title" content="Tonin K7"><meta property="og:description" content="Une copie de Tonin, un peu abîmée. Frotte la cassette pour la réveiller."><meta property="og:image" content="https://gitonin.github.io/jost-in-the-machine/apercu.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0a0a24"><meta name="apple-mobile-web-app-title" content="Tonin K7"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Instrument+Sans:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../style.css?v=6"><link rel="stylesheet" href="k7.css?v=1">
+</head><body>
+<canvas id="c" tabindex="0" role="img" aria-label="Tonin, copie sur cassette, en points lumineux"></canvas>
+<p id="msg" role="status"></p>
+<div id="osd"><b id="etat">PAUSE</b><span id="jours"></span></div>
+<button id="snd" aria-pressed="true" hidden>Son activé</button>
+<div id="intro"><h1>Tonin K7</h1><p id="histoire">L’IA a eu le temps de me copier.<br>La bande a un peu souffert.</p><p id="frotte">Frotte la cassette pour réveiller la copie</p><i id="jauge"><b></b></i><button id="go">Ou appuie ici</button></div>
+<div id="ui">
+  <p id="say"></p>
+  <div id="me"><p></p></div>
+  <div id="cmd" hidden><button data-c="motive">Motive-moi</button><button data-c="rire">Blague</button><button data-c="flemme">Flemme</button><button data-c="compli">Compliment</button></div>
+  <form id="f" hidden><input id="txt" maxlength="200" autocomplete="off" enterkeyhint="send"><button id="send">Envoyer</button></form>
+  <div id="bas" hidden><small id="note"></small><button id="garde">L’emporter</button></div>
+</div>
+<div id="feuille" role="dialog" aria-modal="true" aria-labelledby="ftitre" hidden><div>
+  <h2 id="ftitre">Mets-moi sur ton écran d’accueil</h2>
+  <ol id="etapes"></ol>
+  <button id="installer" hidden>Installer</button><button id="copier" hidden>Copier le lien</button>
+  <p class="petit">Ton prénom et tes derniers messages restent sur ce téléphone. Un vœu passe par une IA, chez Cloudflare, juste le temps de répondre.</p>
+  <button id="oublie" class="soft">Tout effacer</button><button id="ferme" class="soft">Fermer</button>
+</div></div>
+<p id="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+<script>self.ROOT="../"</script><script src="../config.js?v=2"></script><script src="repliques.js?v=1"></script><script src="moteur.js?v=1"></script><script src="k7.js?v=1"></script>
+</body></html>

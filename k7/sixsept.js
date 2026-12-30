@@ -42,7 +42,7 @@ const heure=()=>api.force!=null?api.force:t0<0?0:voice.ctx.currentTime-t0;
 // ------ a chaque image ------
 const COL=[[1,.25,.45],[1,.85,.25],[.25,1,.6],[.3,.75,1],[.8,.5,1]],conf=[];for(let i=0;i<640;i++){const h=k=>{const x=S(i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)};conf.push([h(1),h(2),h(3),h(4),h(5),h(6)])}
 let der=0,mot=-1;
-function pas(dt,time){if(!on)return;const s=heure();b=s/NT;if(voice.ctx&&api.force==null){const c=voice.ctx.currentTime;while(file.length&&file[0][0]*NT+t0<c+.30){const[q,f]=file.shift();const t=q*NT+t0;if(t>c-.1)f(Math.max(t,c+.005))}}
+function pas(dt,time){if(!on)return;const s=heure();b=s/NT;if(voice.ctx&&api.force==null){const c=voice.ctx.currentTime;while(file.length&&file[0][0]*NT+t0<c+.30){const[q,f]=file.shift();const t=q*NT+t0;if(t>c-.1){MUS.quand=t;f(Math.max(t,c+.005));MUS.quand=0}}}
   const A=ACC.liste,g=SQ.paume('G'),d=SQ.paume('D'),puls=b<16?0:Math.pow(1-b%1,2),ap=k=>ss(-.35+k*.55,.05+k*.55,b)||0,fin=1-ss(FIN-.9,FIN-.1,b);
   // la date
   [2,0,2].forEach((n,i)=>{const k=b<2.4?ss([0,.75,.75][i]-.3,[0,.75,.75][i]+.05,b+.32):1,e=Math.max(0,1-Math.abs(b-[0,.4,.75][i]))*(b<2?.10:0),z=(1+e+.13*puls+(b>16?.22*Math.exp(-(b-16)*3):0))*fin;if(k*z>.02)A.push({n:'n'+n,m:M([SL[i],Y0+.012*S(time*1.6+i)+(b>=16?.03*Math.abs(S(Math.PI*b+i*.5)):0),0],.12*S(time*1.1+i*.7),b>=16?.07*S(Math.PI*b+i):0,z*k)})});

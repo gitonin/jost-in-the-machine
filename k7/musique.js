@@ -43,7 +43,7 @@ M.baisse=b=>{self.SONS?.baisse(b);if(G&&M.style)G.gain.setTargetAtTime(b?.15:.42
 // le temps en noires : cale sur la musique, sinon sur l'horloge
 M.temps=()=>M.style&&voice.ok()?Math.max(0,c.currentTime-t0)*M.bpm/60:performance.now()/1000*M.bpm/60;
 // ------ bruitages ------
-const S=f=>(...a)=>{if(!voice.ctx||!voice.on)return;c=voice.ctx;if(!nz)M.joue(null);if(!nz)return;const K=G;G=voice.comp;try{f(c.currentTime+.005,...a)}catch{}G=K};
+const S=f=>(...a)=>{if(!voice.ctx||!voice.on)return;c=voice.ctx;if(!nz)M.joue(null);if(!nz)return;const K=G;G=voice.comp;try{f(M.quand>c.currentTime?M.quand:c.currentTime+.005,...a)}catch{}G=K};
 const T=(ty,f,t,d,v,a)=>osc(ty,f,t,d,v,voice.comp,a),N=(t,d,v,ty,f,q)=>bruit(t,d,v,ty,f,q,voice.comp);
 M.bruits={
  baffe:S(t=>{N(t,.05,1,'highpass',1800,1);N(t+.004,.14,.7,'bandpass',900,1.4);T('sine',210,t,.07,.5)}),

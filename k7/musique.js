@@ -39,7 +39,7 @@ M.compose=(n,b)=>{if(!voice.ctx)return;ST.compo={bpm:b,n};M.joue('compo')};
 M.tempo=b=>{if(M.style!=='compo')return;ST.compo.bpm=M.bpm=b;t0=next-pas*15/b};
 M.echo=v=>{if(!c||!duck)return;if(!ec){ec=c.createDelay(1);ef=c.createGain();eg=c.createGain();const h=c.createBiquadFilter();h.type='highpass';h.frequency.value=450;eg.connect(ec);ec.connect(h);h.connect(ef);ef.connect(ec);h.connect(duck);ef.gain.value=.45}ec.delayTime.setTargetAtTime(60/M.bpm*.75,c.currentTime,.05);eg.gain.setTargetAtTime(v*.8,c.currentTime,.05)};
 Object.defineProperty(M,'outils',{get(){if(!voice.ctx)return null;if(!G)M.joue(null);if(!M.style)G.gain.setTargetAtTime(.42,c.currentTime,.01);M.echo(ec?eg.gain.value/.8:.3);return{kick,clap,hat,osc,bruit,D,acide:acid2,accord,voix}}});
-M.baisse=b=>{if(G&&M.style)G.gain.setTargetAtTime(b?.15:.42,c.currentTime,.12)};
+M.baisse=b=>{self.SONS?.baisse(b);if(G&&M.style)G.gain.setTargetAtTime(b?.15:.42,c.currentTime,.12)};
 // le temps en noires : cale sur la musique, sinon sur l'horloge
 M.temps=()=>M.style&&voice.ok()?Math.max(0,c.currentTime-t0)*M.bpm/60:performance.now()/1000*M.bpm/60;
 // ------ bruitages ------

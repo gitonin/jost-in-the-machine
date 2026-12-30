@@ -51,7 +51,7 @@ const L={A:[.3,.5,1],B:[.4,.4,1],a:[.05,.12,.31],b:[.01,.02,.08],l:[0,0],s:[0,0,
 live.jeu=(dt,time)=>{const T=AMB[amb],k=1-Math.exp(-dt*3.2);for(const q in L)for(let i=0;i<L[q].length;i++)L[q][i]+=(T[q][i]-L[q][i])*k;
   const b=MUS.temps(),pu=MUS.style?Math.pow(1-b%1,1.6):.45+.12*S(time*1.3);live.lA=L.A;live.lB=L.B;live.fondA=L.a;live.fondB=L.b;live.lum=[L.l[0],pu,L.l[1],0];live.scene=[...L.s,MUS.style?b:time*.8];
   ACC.liste.length=0;if(L.l[1]>.03){const y=1.98+(1-L.l[1])*1.2,a=time*.45,c=Co(a),s=S(a);live.balA=[.42,y,-.55];ACC.liste.push({n:'facettes',m:mat([.42,y,-.55],[c,0,-s],[0,1,0],[s,0,c],1.15)})}
-  if(self.STUDIO){STUDIO.image(dt);sm+=((STUDIO.actif?1:0)-sm)*(1-Math.exp(-dt*5));if(sm>.02){const y=.955-.6*(1-sm),[X_,Y,Z]=eul(0,.62,0);ACC.liste.push({n:'machine',m:mat([0,y,.33],X_,Y,Z,1),a:sm});if(STUDIO.joue&&STUDIO.pas>=0){const x=-.40+STUDIO.pas*.0533;ACC.liste.push({n:'diode',m:mat([0,1,2].map(i=>[0,y,.33][i]+X_[i]*x+Y[i]*.056+Z[i]*.115),X_,Y,Z,1)})}if(STUDIO.coups.voix>.2)bouche=Math.max(bouche,.18)}}
+  if(self.STUDIO){STUDIO.image(dt);sm+=((STUDIO.actif?1:0)-sm)*(1-Math.exp(-dt*5));if(sm>.02){const y=.955-.6*(1-sm),[X_,Y,Z]=eul(0,.62,0);ACC.liste.push({n:'machine',m:mat([0,y,.33],X_,Y,Z,1),a:sm});if(STUDIO.joue&&STUDIO.pas>=0){const x=-.40+STUDIO.pas*.0533;ACC.liste.push({n:'diode',m:mat([0,1,2].map(i=>[0,y,.33][i]+X_[i]*x+Y[i]*.056+Z[i]*.115),X_,Y,Z,1)})}if(STUDIO.chante)bouche=Math.max(bouche,.2)}}
   // coups en cours
   anim=anim.filter(a=>{a.t+=dt;const r=a.t<a.d+.001?a.f(a.t):null;if(r)ACC.liste.push(r);return a.t<a.d});
   if(boomT>0){boomT-=dt;if(boomT<=0)live.boom=[0,0,0,0]}

@@ -39,7 +39,7 @@ async function recoit(t){
   const dur=GRAVE.test(t)?R.grave:PEINE.test(t)?R.peine:null;
   if(dur){geste('calme');await dis(dur,true);if(demandeNom)demandeNom=true;verrou(false);tableau();return}
   if(demandeNom){const n=prenom(t);if(!n||/[?]/.test(t)){await dis(R.pasnom);verrou(false);return}
-    M.n=n;demandeNom=false;garde();voice.blip(true);geste('pouce','bravo','coeur');txt.blur();ouvre(null);await dis(R.enchante);tableau();verrou(false);if(cadeau)offre();return}
+    M.n=n;demandeNom=false;garde();voice.blip(true);geste('pouce','bravo','coeur');txt.blur();ouvre(null);await dis(R.enchante);tableau();verrou(false);return}
   const od=R.ordres.find(([x])=>x.test(t));if(od){voice.blip(true);live.glitch=.6;if(od[1]==='debile'){danse('debile')}else geste(od[1]);self.derniereIA=false;await dis(pioche('o'+od[1],od[2]));tableau();verrou(false);return}
   const s=R.sujets.find(([x])=>x.test(t)),serieux=s&&s===R.sujets[R.sujets.length-1];let o,ia=false;geste('pense');
   if(serieux)o=pioche('s'+R.sujets.length,s[1]);else try{if(!reste())throw 0;o=await voeu(t);ia=true}catch{o=s?pioche('s'+R.sujets.indexOf(s),s[1]):pioche('vide',R.vide)}
@@ -47,7 +47,7 @@ async function recoit(t){
   await dis(o);self.derniereIA=ia;tableau();verrou(false);if($('f').hidden===false&&matchMedia('(hover:hover)').matches)txt.focus()}
 form.addEventListener('submit',e=>{e.preventDefault();const t=txt.value.trim();if(!t||occupe)return;txt.value='';txt.blur();recoit(t)});
 // ------ deux boutons : parler, ou la trousse ------
-const ouvre=q=>{$('boutons').hidden=!!q;$('f').hidden=q!=='chat';$('trousse').hidden=q!=='trousse';self.panneau=q==='trousse';requestAnimationFrame(()=>document.body.style.setProperty('--bas',$('bas').offsetHeight+14+'px'));if(q==='chat')txt.focus();else if(!q)$('bchat').focus({preventScroll:true})};
+const ouvre=q=>{$('boutons').hidden=!!q;$('f').hidden=q!=='chat';$('trousse').hidden=q!=='trousse';$('ecoute').hidden=q!=='ecoute';self.panneau=q==='trousse'||q==='ecoute';requestAnimationFrame(()=>document.body.style.setProperty('--bas',$('bas').offsetHeight+14+'px'));if(q==='chat')txt.focus();else if(!q)$('bchat').focus({preventScroll:true})};
 $('bchat').addEventListener('click',()=>ouvre('chat'));$('bout').addEventListener('click',()=>{onglet(tab);ouvre('trousse')});$('fchat').addEventListener('click',()=>{txt.blur();ouvre(null)});
 const I=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const DANSE={disco:['disco','facettes'],techno:['techno','laser'],tecktonik:['electro','neon'],debile:['debile','couchant']};
@@ -67,7 +67,9 @@ self.fermeStudio=()=>{STUDIO.ferme();$('trousse').classList.remove('studio');ong
 const cale=()=>requestAnimationFrame(()=>document.body.style.setProperty('--bas',$('bas').offsetHeight+14+'px'));
 $('ftrousse').addEventListener('click',()=>{MUS.bruits.clic();ouvre(null)});let tab='danse';
 // un morceau recu par lien
-let cadeau=STUDIO.depuis(location.hash);const offre=()=>{cadeau=false;ouvre('trousse');onglet('danse');studio();STUDIO.lance()};
+const cadeau=STUDIO.depuis(location.hash);self.ETIQ=cadeau?.n;self.MOI=()=>M.n;addEventListener('hashchange',()=>{if(/^#son=/.test(location.hash))location.reload()});
+async function offre(){verrou(true);JOUETS.amb='neon';const p=STUDIO.recoit();$('bas').hidden=false;ouvre('ecoute');$('ecoute').style.visibility='hidden';for(let i=0;i<60&&live.morph>.02;i++)await pause(100);await pause(500);await dis((cadeau.p?cadeau.p+', ce':'Ce')+' morceau est pour toi !');await Promise.race([p,pause(5000)]);await STUDIO.allez();JOUETS.amb='laser';STUDIO.lance();$('ecoute').style.visibility='';verrou(false)}
+$('efin').addEventListener('click',()=>{STUDIO.arrete();STUDIO.ferme();JOUETS.amb='nuit';ouvre(null)});$('ejoue').addEventListener('click',()=>STUDIO.joue?STUDIO.arrete():STUDIO.lance());$('emoi').addEventListener('click',()=>{ouvre('trousse');onglet('danse');studio()});
 function onglet(k){tab=k;const o=$('onglets'),x=o.scrollLeft;o.innerHTML='';const B=(n,d,on,f,c)=>{const b=document.createElement('button');b.type='button';if(c)b.className=c;else b.role='tab';if(on!=null)b.setAttribute('aria-selected',on);b.innerHTML='<i>'+I(d)+'</i>'+n;b.onclick=()=>{MUS.bruits.clic();f()};o.append(b)};
   B('Danse',TABS.danse[1],k==='danse',()=>onglet('danse'));B('Studio','M3 6h18v12H3zM7 6v6M11 6v6M15 6v6M19 12H5M6 15h.01M10 15h.01M14 15h.01M18 15h.01',null,studio,'st');for(const n of['son','lumiere','pantin','defoule'])B(TABS[n][0],TABS[n][1],n===k,()=>onglet(n));o.scrollLeft=x;choix()}
 function choix(){const x=$('options').scrollLeft;$('options').innerHTML='';for(const[n,on,fn]of TABS[tab][2]()){const b=document.createElement('button');b.type='button';b.textContent=n;if(on!==null)b.setAttribute('aria-pressed',!!on);b.onclick=()=>{MUS.bruits.clic();fn();choix()};$('options').append(b)}$('options').scrollLeft=x;
@@ -80,13 +82,14 @@ const etatSon=()=>{const s=$('snd');s.hidden=!voice.ctx||!reveil||voice.ok()};
 const debloque=()=>{if(!voice.ctx){voice.unlock();if(voice.ctx)voice.ctx.addEventListener('statechange',()=>{voice.reprend();etatSon()})}if(voice.ctx&&!voice.ok()){try{voice.ctx.resume()?.then(()=>{voice.reprend();etatSon()},()=>{})}catch{}}etatSon()};
 // 1. on lance la cassette : ce toucher ouvre le son, comme le bouton du jeu ; 2. on frotte
 let lancee=false,bande=null;
-function lance(){if(lancee||!pret)return;lancee=true;debloque();$('lance').hidden=true;$('frotte').hidden=$('jauge').hidden=$('go').hidden=false;live.glitch=1.1;cadre();
+function lance(){if(lancee||!pret)return;lancee=true;debloque();$('lance').hidden=true;if(cadeau)setTimeout(()=>{live.glitch=1.4;sort()},650);else $('frotte').hidden=$('jauge').hidden=$('go').hidden=false;live.glitch=1.1;cadre();
   const c=voice.ctx;if(!c)return;try{const t=c.currentTime+.02;[[t,150,.5],[t+.16,95,.6]].forEach(([a,f,v])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f,a);o.frequency.exponentialRampToValueAtTime(45,a+.12);g.gain.setValueAtTime(v,a);g.gain.exponentialRampToValueAtTime(.001,a+.16);o.connect(g);g.connect(voice.comp);o.start(a);o.stop(a+.2)});
     // le bruit de bande qu'on entend en frottant
     const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(.6+.4*Math.sin(i/90));const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.Q.value=3;f.frequency.value=700;g.gain.value=0;s.connect(f);f.connect(g);g.connect(voice.comp);s.start();bande={s,f,g}}catch{}}
 const gratte=d=>{if(!bande)return;const t=voice.ctx.currentTime;bande.f.frequency.setTargetAtTime(500+Math.min(d,60)*45,t,.02);bande.g.gain.cancelScheduledValues(t);bande.g.gain.setTargetAtTime(Math.min(.5,.08+d/70),t,.015);bande.g.gain.setTargetAtTime(0,t+.09,.05)};
 $('lance').addEventListener('click',lance);$('c').addEventListener('click',lance);
 live.frotte=d=>{if(reveil||!live.goal||!pret)return;if(!lancee){levees.push(lance);return}gratte(d);frot+=Math.min(d,60);$('jauge').firstElementChild.style.width=Math.min(100,frot/11)+'%';live.glitch=Math.max(live.glitch,Math.min(1.2,frot/900));if(frot>1100)sort()};
+if(/iPhone|iPad|iPod/.test(navigator.userAgent))document.querySelector('meta[name=viewport]').content+=',maximum-scale=1'; // iPhone : pas de zoom force sur les champs, le pincement reste permis
 let pret=false,leve=true,levees=[];
 addEventListener('pointerdown',()=>leve=false,true);
 for(const n of['pointerdown','touchstart','pointerup','touchend','mouseup','click','keydown'])addEventListener(n,()=>{if(pret)debloque()},{capture:true,passive:true});
@@ -96,12 +99,12 @@ async function sort(){
   if(reveil)return;reveil=true;live.glitch=1.4;live.goal=0;live.intro=false;live.talk=true;live.eg=0;live.frame(NEAR);$('intro').classList.remove('on');
   if(!leve&&!voice.ok())await Promise.race([new Promise(r=>levees.push(r)),pause(4000)]); // seulement si le son n'est pas deja ouvert
   setTimeout(()=>{try{bande?.s.stop()}catch{}bande=null},900);
-  voice.blip(true);await pause(1500);$('intro').hidden=true;SQ.joue('salut');
+  voice.blip(true);if(cadeau)SQ.tiens('machine');await pause(1500);$('intro').hidden=true;if(!cadeau)SQ.joue('salut');
   const j=jour(),hier=jour(new Date(Date.now()-864e5));nouveau=M.vu!==j;if(nouveau){M.j=M.vu===hier||!M.vu?M.j+1:1;M.voeux=0;M.vu=j}garde();
-  demandeNom=!M.n;tableau();etatSon();
+  demandeNom=!M.n&&!cadeau;tableau();etatSon();if(cadeau){offre();return}
   if(demandeNom)await dis(APP?R.transfert:R.premier);
   else await dis(nouveau?pioche('bonjour',R.bonjour)+' '+pioche('jour',R.jour):pioche('retour',R.retour));
-  $('bas').hidden=false;verrou(false);tableau();ouvre(demandeNom?'chat':null);if(cadeau&&!demandeNom)offre()}
+  $('bas').hidden=false;verrou(false);tableau();ouvre(demandeNom?'chat':null)}
 $('go').addEventListener('click',()=>{debloque();sort()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){voice.ctx?.resume();if(reveil&&M.vu&&M.vu!==jour())location.reload()}});
 // ------ l'emporter : ecran d'accueil ------
@@ -121,7 +124,7 @@ $('oublie').addEventListener('click',()=>{if($('oublie').textContent!=='Toucher 
 // ------ demarrage : la cassette, au centre de l'ecran ------
 const cadre=()=>{if(!live.goal)return;const c=$('c'),H=c.clientHeight,W=c.clientWidth,top=78,bot=Math.max(top+130,$('intro').getBoundingClientRect().top-14),s=Math.min((bot-top)/.70,W*.90/.92),near=Math.max(4.24,2/(W/H));
   live.cyE=1.2+((top+bot)/2-H/2)/s;live.eg=1;live.frame(Math.max(.3,H*2/s/near))};
-live.ready=()=>{live.intro=true;live.real=.5;cadre();live.e=1;voice.load();if(M.n){$('histoire').textContent=`${M.n}, la copie dort encore.`}setTimeout(()=>{pret=true;$('intro').classList.add('on');cadre()},calm?0:1500)};
+live.ready=()=>{live.intro=true;live.real=.5;cadre();live.e=1;voice.load();if(cadeau){document.querySelector('#intro h1').textContent=cadeau.n;$('intro').classList.add('titre');$('histoire').textContent='Un morceau'+(cadeau.d?' de '+cadeau.d:'')+(cadeau.p?' pour '+cadeau.p:'')+', joué par Tonin.';$('lance').textContent='Écouter'}else if(M.n){$('histoire').textContent=`${M.n}, la copie dort encore.`}setTimeout(()=>{pret=true;$('intro').classList.add('on');cadre()},calm?0:1500)};
 addEventListener('resize',cadre);
 const vv=self.visualViewport;if(vv){const g=()=>$('bas').style.bottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+'px';vv.addEventListener('resize',g);vv.addEventListener('scroll',g)}
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

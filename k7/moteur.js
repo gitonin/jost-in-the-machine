@@ -22,19 +22,21 @@ const voice={on:true,ctx:null,id:0,wait:new Map(),
   tell(t,v,done){const u=new SpeechSynthesisUtterance(t.replace(/！+/g,'！'));u.voice=v;u.lang=v.lang;u.rate=.98;u.pitch=.8;u.onend=u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);this.u=u},
   // enregistrement deja mixe (la vraie voix de Tonin) : il contourne les effets « machine »
   async clip(url){if(!this.ctx)return null;try{const r=await fetch(url);if(!r.ok)return null;const d=await r.arrayBuffer();return await new Promise((a,b)=>this.ctx.decodeAudioData(d,a,b))}catch{return null}},
-  play(b,pur){this.stop();const s=this.src=this.ctx.createBufferSource();s.buffer=b;if(pur){s.connect(this.an);s.connect(this.out)}else s.connect(this.bus);
+  play(b,pur,off=0){this.stop();const s=this.src=this.ctx.createBufferSource();s.buffer=b;if(pur){s.connect(this.an);s.connect(this.out)}else s.connect(this.bus);
     const c=this.ctx,t=c.currentTime;[[.8,.016],[5.7,.009]].forEach(([f,a])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=a;o.connect(g);g.connect(s.playbackRate);o.start(t+Math.random()*.1);o.stop(t+b.duration+2)});
-    if(this.sag)s.playbackRate.setTargetAtTime(.60,t+Math.max(0,b.duration-.42),.16);this.sag=false;s.start();return t},
+    if(this.sag)s.playbackRate.setTargetAtTime(.60,t+Math.max(0,b.duration-off-.42),.16);this.sag=false;s.start(0,off);return t-off},
+  ok(){return this.ctx?.state==='running'},
+  reprend(){if(!this.ok())return;if(live.prete&&!live.done&&live.aud==null){const n=live.now();if(n<live.prete.duration-.3)live.aud=this.play(live.prete,false,n)}live.prete=null},
   stop(){try{self.speechSynthesis?.cancel()}catch{}try{this.src?.stop()}catch{}this.src=null},
   level(){if(!this.src)return 0;this.an.getByteTimeDomainData(this.buf);let q=0;for(const v of this.buf)q+=(v-128)**2;return Math.min(1,Math.sqrt(q/512)/26)},
   blip(ok){const c=this.ctx;if(!c||!this.on)return;(ok?[523,659,988]:[120,96]).forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.09;o.type=ok?'sine':'sawtooth';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(ok?.10:.07,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+(ok?.6:.25));o.connect(g);g.connect(this.comp);o.start(t);o.stop(t+.7)})}
 };
 // ====== le personnage : bouche, paupieres, tete ======
 const live={t:0,e:0,eg:0,cyE:1.2,fit(){},far:1,intro:true,talk:false,morph:1,goal:1,gone:0,leaving:false,real:.5,realGoal:.62,glitch:.9,ng:3,open:0,wide:1,blink:0,head:[0,0,0],q:'',i:0,cum:[],t0:0,aud:null,done:true,busy:false,nb:2.5,frame(){},
-  now(){return this.aud!=null&&voice.ctx?voice.ctx.currentTime-this.aud:(performance.now()-this.t0)/1000},
+  now(){const p=performance.now();if(this.aud!=null&&voice.ctx){const c=voice.ctx.currentTime;if(c!==this.vuT){this.vuT=c;this.vuP=p}else if(p-this.vuP>450){this.t0=p-(c-this.aud)*1000;this.aud=null;return(p-this.t0)/1000}return c-this.aud}return(p-this.t0)/1000},
   start(q,b,wait,cues){this.q=q;this.i=0;this.done=false;this.wait=wait;let t=0;const w=[...q].map(ch=>{const o=t;t+=/[.!?…。！？]/.test(ch)?.30:/[,;:，、：；—]/.test(ch)?.16:/\p{Script=Han}/u.test(ch)?.21:.058;return o});q=[...q];this.chars=q;const k=b?Math.max(.1,b.duration-.12)/t:1;this.cum=w.map(v=>v*k);this.len=b?b.duration:t;
     if(cues){let i=0;for(const[m,a,z]of cues){const c=[...m],o=w[i]??0,e=i+c.length<w.length?w[i+c.length]:t;for(let j=0;j<c.length&&i+j<w.length;j++)this.cum[i+j]=a+(z-a)*Math.min(1,(w[i+j]-o)/Math.max(.01,(e-o)*.93));i+=c.length}this.len=cues.fin}
-    this.aud=null;this.t0=performance.now();if(b)this.aud=voice.play(b,!!cues)},
+    this.aud=null;this.t0=performance.now();this.prete=null;this.vuT=-1;if(b){if(voice.ok())this.aud=voice.play(b);else this.prete=b}},
   step(dt,time,calm){
     this.morph+=Math.max(-dt/1.3,Math.min(dt/1.3,this.goal-this.morph));this.real+=(this.realGoal-this.real)*(1-Math.exp(-dt*1.5));
     this.ng-=dt;if(this.ng<0){this.ng=(this.doux?9:1.6)+Math.random()*3.5;if(!this.goal&&!this.doux)this.glitch=Math.max(this.glitch,.62)}this.glitch*=Math.exp(-dt*2.6);

@@ -45,23 +45,27 @@ async function recoit(t){
 form.addEventListener('submit',e=>{e.preventDefault();const t=txt.value.trim();if(!t||occupe)return;txt.value='';txt.blur();recoit(t)});
 $('cmd').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||occupe)return;verrou(true);mine.textContent='';live.glitch=.7;self.derniereIA=false;tableau();await dis(pioche(b.dataset.c,R[b.dataset.c]));verrou(false)});
 // ------ reveil : on frotte la cassette ------
-let frot=0,reveil=false,son=false;
-const debloque=()=>{if(son)return;son=true;voice.unlock();$('snd').hidden=!voice.ctx};
+let frot=0,reveil=false;
+// iPhone : le son n'est permis que dans certains gestes (lever le doigt, toucher). On retente a chacun, tant qu'il ne tourne pas.
+const etatSon=()=>{const s=$('snd');s.hidden=!voice.ctx||!reveil;s.textContent=!voice.on?'Son coupé':voice.ok()?'Son activé':'Touche pour le son'};
+const debloque=()=>{if(!voice.ctx){voice.unlock();if(voice.ctx)voice.ctx.addEventListener('statechange',()=>{voice.reprend();etatSon()})}if(voice.ctx&&!voice.ok()){try{voice.ctx.resume()?.then(()=>{voice.reprend();etatSon()},()=>{})}catch{}}etatSon()};
 live.frotte=d=>{if(reveil||!live.goal||!pret)return;frot+=Math.min(d,60);$('jauge').firstElementChild.style.width=Math.min(100,frot/11)+'%';live.glitch=Math.max(live.glitch,Math.min(1.2,frot/900));if(frot>1100)sort()};
 let pret=false,leve=true,levees=[];
 addEventListener('pointerdown',()=>leve=false,true);
-for(const n of['pointerup','touchend','click'])addEventListener(n,()=>{leve=true;if(pret)debloque();levees.splice(0).forEach(f=>f())},true);
+for(const n of['pointerdown','touchstart','pointerup','touchend','mouseup','click','keydown'])addEventListener(n,()=>{if(pret)debloque()},{capture:true,passive:true});
+// on attend touchend (et pas seulement pointerup) : c'est lui qui donne le droit au son
+for(const n of['pointerup','touchend','touchcancel','pointercancel','click'])addEventListener(n,()=>{leve=true;setTimeout(()=>levees.splice(0).forEach(f=>f()),60)},{capture:true,passive:true});
 async function sort(){
   if(reveil)return;reveil=true;live.glitch=1.4;live.goal=0;live.intro=false;live.talk=true;live.eg=0;live.frame(NEAR);$('intro').classList.remove('on');
   if(!leve)await Promise.race([new Promise(r=>levees.push(r)),pause(4000)]);
   voice.blip(true);await pause(1500);$('intro').hidden=true;$('ui').classList.add('on','talk');
   const j=jour(),hier=jour(new Date(Date.now()-864e5));nouveau=M.vu!==j;if(nouveau){M.j=M.vu===hier||!M.vu?M.j+1:1;M.voeux=0;M.vu=j}garde();
-  demandeNom=!M.n;tableau();
+  demandeNom=!M.n;tableau();etatSon();
   if(demandeNom)await dis(APP?R.transfert:R.premier);
   else await dis(nouveau?pioche('bonjour',R.bonjour)+' '+pioche('jour',R.jour):pioche('retour',R.retour));
   form.hidden=false;verrou(false);tableau()}
 $('go').addEventListener('click',()=>{debloque();sort()});
-$('snd').addEventListener('click',()=>{voice.on=!voice.on;if(voice.out)voice.out.gain.value=voice.on?1:0;$('snd').textContent=voice.on?'Son activé':'Son coupé';$('snd').setAttribute('aria-pressed',voice.on)});
+$('snd').addEventListener('click',()=>{if(voice.on&&$('snd').textContent==='Touche pour le son')return;voice.on=!voice.on;if(voice.out)voice.out.gain.value=voice.on?1:0;etatSon();$('snd').setAttribute('aria-pressed',voice.on)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){voice.ctx?.resume();if(reveil&&M.vu&&M.vu!==jour())location.reload()}});
 // ------ l'emporter : ecran d'accueil ------
 let invite=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e});

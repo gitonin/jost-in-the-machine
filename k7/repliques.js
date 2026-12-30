@@ -2,7 +2,7 @@
 self.K7={
  premier:'Pouah, ça sent le plastique ! Bonjour. Je suis Tonin. Enfin, une copie. Et toi, c’est quoi ton prénom ?',
  transfert:'Ça y est, je suis dans ton téléphone ! J’ai perdu ta fiche pendant le voyage. C’est quoi ton prénom, déjà ?',
- enchante:'{n} ! Je le note sur ma bande, à côté de trois trous. Je suis là tous les jours pour ton moral. Appuie sur un bouton, ou fais un vœu !',
+ enchante:'{n} ! Je le note sur ma bande, à côté de trois trous. Je suis là tous les jours pour ton moral. La bulle, c’est pour me parler. La trousse à outils, c’est pour… oh non.',
  pasnom:'Ça, ce n’est pas un prénom, c’est un mystère. Donne-moi juste ton prénom.',
  faux:['Bernadette','Jean-Micheline','Gérard','Capitaine','Monique','Maurice','Votre Majesté'],
  bonjour:['Salut {f} ! Non, attends… {n} ! Voilà, c’est revenu.','{n} ! J’ai gardé ta place dans ma mémoire. Entre une recette de crêpes et un trou.','Ah, {n} ! J’ai rêvé de toi. Ou d’un canapé. En tout cas, c’était confortable.','{n} est là ! Musique ! Ah non, elle est effacée. Tata taaa !'],
@@ -32,7 +32,7 @@ self.K7={
   [/regime|r[ée]gime|maigrir|kilo|m[ée]dicament|docteur|m[ée]decin|sympt|bourse|crypto|investi|placement|pr[eê]t\b|cr[ée]dit/i,['Là, demande à quelqu’un dont c’est le métier. Moi, je suis une cassette, mon conseil le plus sérieux, c’est le fromage.']]],
  // il obeit : [mots, geste, repliques] ; gratuit, sans voeu
  ordres:[
-  [/\b(danse|dance)/i,'danse',['Attention, je n’ai pas de rythme, mais j’ai du volume !','C’est ma chorégraphie du canard triste. Regarde-moi ce bassin !']],
+  [/\b(danse|dance)/i,'debile',['Attention, je n’ai pas de rythme, mais j’ai du volume !','C’est ma chorégraphie du canard triste. Regarde-moi ce bassin !']],
   [/\b(saute|bondis)/i,'saute',['Hop ! Hop ! Je ne sens plus mes genoux. Ah non, je n’en ai pas.']],
   [/accroupi|assieds|assis\b/i,'accroupi',['Je descends. Pour remonter, il me faudra une subvention.']],
   [/(fais|dis).{0,12}(coucou|salut|bonjour)|salue/i,'salut',['Coucou ! Je salue aussi la personne derrière toi. Non, je plaisante. Enfin, je crois.']],
@@ -41,6 +41,16 @@ self.K7={
   [/applaudi|bravo/i,'bravo',['Bravo toi ! Bravo moi ! Bravo les gens !']],
   [/[ée]tire|r[ée]veille-toi/i,'etire',['Aaah, ça craque de partout. C’est la bande.']],
   [/(retourne|tourne)[- ]?(toi|vire|la t[êe]te)|regarde (autour|derri)/i,'regarde',['Je regarde à gauche. Je regarde à droite. J’ai déjà oublié la gauche.']]],
+ jouets:{
+  baffe:['Aïe ! Ma joue vient de changer de fuseau horaire.','Merci, il y avait un moustique. En deux mille douze.','Ouille ! Je n’ai rien senti. Si, un peu. Partout.','Encore une et je parle couramment le finnois.','Doucement ! C’est ma joue de tous les jours.'],
+  boxe:['Oumpf ! J’ai compté mes dents. Il m’en reste vingt-huit pixels.','Bien envoyé ! Ça va mieux, toi ?','Je recule, mais avec élégance.','Aïe ! J’avais une idée, elle vient de sortir par l’oreille.'],
+  tarte:['Hmm. Vanille. Il manque une pincée de sel.','Ah, le dessert ! Et moi qui n’avais pas de cuillère.','Je n’y vois plus rien, mais tout est délicieux.'],
+  piano:['C’était un fa dièse. J’en suis presque sûr.','J’ai toujours rêvé d’être une affiche.','Ne t’inquiète pas, j’ai amorti le piano.','Je me sens un peu plat, aujourd’hui.'],
+  sonne:['Oh, des étoiles ! Bonjour, les étoiles !','Stop ! Pause ! Je vois trois toi, et ils sont tous très bien.'],
+  boule:['Pouêt ! Vas-y, serre, j’ai une assurance.','Oh, ça masse ! Un peu plus à gauche.','Je suis en mousse à mémoire de forme. Surtout de forme.','Voilà. Donne-moi tout ton stress. Je le mettrai dans un trou.'],
+  pantin:['Oh ! Des ficelles ! Je sens que je vais prendre de la hauteur.','Je ne contrôle plus rien. Comme d’habitude, mais en plus visible.'],
+  fils:['Aaah ! Pouf. Le sol est très confortable, finalement.','Liberté ! Aïe.'],
+  danse:['Chaud devant ! Je libère le bassin !','Attention, je n’ai pas de rythme, mais j’ai du volume !','Pousse la table, ça va déborder.','Regarde bien, ce geste est interdit dans douze pays.']},
  vide:['J’ai tout entendu, et compris presque un mot sur deux. Conclusion : tu vas y arriver.','C’est exactement ce que dirait un génie. Ou une huître. Dans les deux cas, fonce.','Je n’ai pas la réponse, elle était sur l’autre face. Mais j’ai confiance en la tienne.','Vœu reçu ! Il est exaucé. Pas aujourd’hui, pas exactement, mais l’énergie est là.','Je vais y réfléchir très fort. Voilà. Fais le truc simple d’abord, et garde le sourire pour après.','Attends, je rembobine… Oui. Alors : commence petit, finis fort, et mange un truc.','Mon analyse est formelle : c’est une bonne idée, ou une très bonne anecdote.','Tu poses de bonnes questions. Moi, j’ai de bonnes hésitations. On fait une belle équipe.','Dans ces cas-là, je fais comme la moquette : je reste calme, et je soutiens tout le monde.','Alors là, un seul conseil : respire, redresse-toi, et fais semblant de savoir. Tout le monde fait ça.'],
  fini:['Plus de vœux pour aujourd’hui, ma bande chauffe ! Reviens demain. Les boutons, eux, marchent encore.','Trois vœux, c’est la règle des génies. Demain, j’en aurai trois tout neufs. En attendant, les boutons !'],
  grave:'Là, j’arrête de plaisanter. Ce que tu dis compte vraiment. Parle à quelqu’un maintenant : le 3114 répond jour et nuit, c’est gratuit. En danger immédiat, appelle le 15 ou le 112.',

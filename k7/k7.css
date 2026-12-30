@@ -72,3 +72,8 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #feuille .soft{background:none;color:#f3e9ff;height:44px}
 :focus-visible{outline-color:#ffb3d4}
 @media (max-height:620px){#intro{gap:7px!important}#intro p{font-size:16px!important}#intro #frotte{font-size:18px!important}}
+/* la fete */
+#fete{position:absolute;left:0;right:0;top:67%;margin:0;text-align:center;pointer-events:none}
+#fete b{display:block;font:900 clamp(52px,17.5vw,100px)/.84 Doto,monospace;letter-spacing:-.05em;-webkit-text-stroke:.035em #fff;color:#fff;text-shadow:3px 0 #ff3d7f,-3px 0 #35c8ff,0 0 22px #0a0620,0 0 40px #0a0620;animation:boum .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes boum{from{transform:scale(.2) rotate(-6deg);opacity:0}}
+#fete i{font-style:normal;margin-left:.12em}

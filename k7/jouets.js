@@ -14,7 +14,7 @@ let amb='nuit',mode=null,douleur=0,coups=0,dernier=0,etoiles=0,anim=[],sq=[1,0],
 const son=k=>MUS.bruits[k],dire=k=>self.replique?.(k),boom=(p,f)=>{live.boom=[...p,f];boomT=.05},tete=()=>SQ.ou(1,[-.004,1.62,.06]);
 // cadrage : le personnage entier au-dessus du panneau, quelle que soit la forme de l'ecran
 const cadre=(bas,haut,p,fixe)=>{const c=document.getElementById('c'),H=c.clientHeight,W=c.clientWidth,ob=self.panneau?(document.getElementById('bas').offsetHeight+34)/H:.03,vis=(haut-bas)/(1-ob-.05),near=Math.max(4.24,2/(W/H));return{fixe,z:Math.max(vis,1.5/(W/H)*.5)/(near*.5),y:haut+vis*.05-vis/2,p}};
-const vue=()=>{const f=SQ.PP&&!SQ.PP.fil;live.vue=mode==='pantin'?(f?cadre(-.05,1.75,.12,1):cadre(-.05,2.66,.04,1)):mode==='boule'?cadre(.30,1.42,.06,1):mode==='piano'?cadre(-.05,1.95,.17,1):mode?cadre(.72,1.92,.03,1):SQ.tenu?{...cadre(-.05,2.12,.04,0)}:null};
+const vue=()=>{const f=SQ.PP&&!SQ.PP.fil;live.vue=mode==='pantin'?(f?cadre(-.05,1.75,.12,1):cadre(-.05,2.66,.04,1)):mode==='boule'?cadre(.30,1.42,.06,1):mode==='piano'?cadre(-.05,1.95,.17,1):mode?cadre(.72,1.92,.03,1):self.STUDIO&&STUDIO.actif?cadre(.80,1.86,.10,1):SQ.tenu?{...cadre(-.05,2.12,.04,0)}:null};
 const cible=(x,y)=>{const v=live.vise(x,y),d=q=>{const w=[0,1,2].map(i=>q[i]-v.o[i]),t=w[0]*v.d[0]+w[1]*v.d[1]+w[2]*v.d[2];return{t,e:Math.hypot(...[0,1,2].map(i=>w[i]-v.d[i]*t)),p:[0,1,2].map(i=>v.o[i]+v.d[i]*t),q}};
   const Z=[['tete',tete(),.17],['torse',SQ.ou(1,[0,1.25,.13]),.24],['ventre',SQ.ou(0,[0,.98,.13]),.22],['jambes',SQ.ou(0,[0,.70,.05]),.30]].map(([n,p,r])=>({n,r,...d(p)}));let b=Z[0];for(const z of Z)if(z.e/z.r<b.e/b.r)b=z;const k=Math.min(1,b.r*.62/Math.max(.001,b.e));return{z:b.n,rate:b.e>b.r*2.6,p:[0,1,2].map(i=>b.q[i]+(b.p[i]-b.q[i])*k),v}};
 const touche=(f)=>{const t=performance.now();coups=t-dernier<2600?coups+1:1;dernier=t;douleur=.35+f*.25;bouche=.5;live.glitch=Math.max(live.glitch,.5*f);if(coups>=4){etoiles=3.2;coups=0;dire('sonne')}};
@@ -47,10 +47,11 @@ live.outil=(q,x,y,ts)=>{
   if(q==='va'&&glis&&!glis.f&&Math.abs(x-glis.x)>26){glis.f=1;frappe.baffe(cible(x,y),x>glis.x?1:-1)}
   if(q==='haut'){if(glis&&!glis.f)frappe.baffe(cible(glis.x,glis.y));glis=null}return true};
 // ------ a chaque image ------
-const L={A:[.3,.5,1],B:[.4,.4,1],a:[.05,.12,.31],b:[.01,.02,.08],l:[0,0],s:[0,0,0]};let bw=0,ch=0;
+const L={A:[.3,.5,1],B:[.4,.4,1],a:[.05,.12,.31],b:[.01,.02,.08],l:[0,0],s:[0,0,0]};let bw=0,ch=0,sm=0;
 live.jeu=(dt,time)=>{const T=AMB[amb],k=1-Math.exp(-dt*3.2);for(const q in L)for(let i=0;i<L[q].length;i++)L[q][i]+=(T[q][i]-L[q][i])*k;
   const b=MUS.temps(),pu=MUS.style?Math.pow(1-b%1,1.6):.45+.12*S(time*1.3);live.lA=L.A;live.lB=L.B;live.fondA=L.a;live.fondB=L.b;live.lum=[L.l[0],pu,L.l[1],0];live.scene=[...L.s,MUS.style?b:time*.8];
   ACC.liste.length=0;if(L.l[1]>.03){const y=1.98+(1-L.l[1])*1.2,a=time*.45,c=Co(a),s=S(a);live.balA=[.42,y,-.55];ACC.liste.push({n:'facettes',m:mat([.42,y,-.55],[c,0,-s],[0,1,0],[s,0,c],1.15)})}
+  if(self.STUDIO){STUDIO.image(dt);sm+=((STUDIO.actif?1:0)-sm)*(1-Math.exp(-dt*5));if(sm>.02){const y=.955-.6*(1-sm),[X_,Y,Z]=eul(0,.62,0);ACC.liste.push({n:'machine',m:mat([0,y,.33],X_,Y,Z,1),a:sm});if(STUDIO.joue&&STUDIO.pas>=0){const x=-.40+STUDIO.pas*.0533;ACC.liste.push({n:'diode',m:mat([0,1,2].map(i=>[0,y,.33][i]+X_[i]*x+Y[i]*.056+Z[i]*.115),X_,Y,Z,1)})}if(STUDIO.coups.voix>.2)bouche=Math.max(bouche,.18)}}
   // coups en cours
   anim=anim.filter(a=>{a.t+=dt;const r=a.t<a.d+.001?a.f(a.t):null;if(r)ACC.liste.push(r);return a.t<a.d});
   if(boomT>0){boomT-=dt;if(boomT<=0)live.boom=[0,0,0,0]}

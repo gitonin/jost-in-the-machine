@@ -25,10 +25,20 @@ const ST={
    const a=[72,null,76,null,79,null,76,72,74,null,71,null,67,null,null,null],b=[72,74,76,72,79,null,81,null,79,76,null,74,72,null,60,null],n=(m%2?b:a)[k];if(n){const o=osc('sawtooth',midi(n),t,T*1.5,.12,duck),l=c.createOscillator(),lg=c.createGain();l.frequency.value=7;lg.gain.value=9;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+T*2)}
    if(m%4===3&&k===14){const o=osc('sawtooth',190,t,.22,.35,duck);o.frequency.linearRampToValueAtTime(120,t+.2)}if(m%8===7&&k===8){const o=osc('sine',400,t,.42,.14,duck);o.frequency.exponentialRampToValueAtTime(1700,t+.4)}}}
 };
-const tic=()=>{if(!M.style)return;const T=60/M.bpm/4;if(c.currentTime-next>.5){const n=Math.ceil((c.currentTime-next)/T);pas+=n;next+=n*T}while(next<c.currentTime+.16){try{ST[M.style].n(pas,next,T)}catch{}pas++;next+=T}};
+const tic=()=>{if(!M.style)return;const T=60/M.bpm/4;if(c.currentTime-next>.02){const n=Math.ceil((c.currentTime-next)/T);pas+=n;next+=n*T}while(next<c.currentTime+.22){try{ST[M.style].n(pas,next,T)}catch{}pas++;next+=T}};
 M.joue=s=>{if(!voice.ctx)return;c=voice.ctx;if(!G){G=c.createGain();G.gain.value=0;const cp=c.createDynamicsCompressor();cp.threshold.value=-14;G.connect(cp);cp.connect(voice.out);D=G;duck=c.createGain();duck.connect(G);nz=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   clearInterval(tim);if(!s||!ST[s]){M.style=null;G.gain.setTargetAtTime(0,c.currentTime,.08);return}
-  M.style=s;M.bpm=ST[s].bpm;pas=0;next=c.currentTime+.06;t0=next;G.gain.cancelScheduledValues(c.currentTime);G.gain.setTargetAtTime(.42,c.currentTime,.03);tim=setInterval(tic,40);tic()};
+  M.style=s;M.bpm=ST[s].bpm;if(s!=='compo'&&eg)eg.gain.value=0;pas=0;next=c.currentTime+.06;t0=next;G.gain.cancelScheduledValues(c.currentTime);G.gain.setTargetAtTime(.42,c.currentTime,.03);tim=setInterval(tic,40);tic()};
+const pret=()=>{const s=M.style;M.joue(s||null);return !!G};
+// le studio : memes instruments, motif libre
+let ec=null,eg=null,ef=null;
+const accord=(n,t,d,v,cut,q,det)=>{const o=c.createOscillator(),o2=c.createOscillator(),b=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o2.type='square';o.frequency.value=o2.frequency.value=midi(n);o.detune.value=det+4;o2.detune.value=det-5;b.type='lowpass';b.Q.value=q;b.frequency.setValueAtTime(cut*1.5,t);b.frequency.exponentialRampToValueAtTime(Math.max(120,cut*.45),t+d);env(g,t,.006,d,v);o.connect(b);o2.connect(b);b.connect(g);g.connect(duck);if(eg)g.connect(eg);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)};
+const acid2=(n,t,d,v,cut,q,att)=>{const o=c.createOscillator(),b=c.createBiquadFilter(),b2=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=midi(n);b.type=b2.type='lowpass';b.Q.value=q;b2.Q.value=1;b2.frequency.value=5200;b.frequency.setValueAtTime(cut*(att?5:3),t);b.frequency.exponentialRampToValueAtTime(cut,t+d*.9);env(g,t,.004,d,v);o.connect(b);b.connect(b2);b2.connect(g);g.connect(duck);if(eg)g.connect(eg);o.start(t);o.stop(t+d+.05)};
+const voix=(b,t)=>{const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=1.5;s.connect(g);g.connect(voice.bus);if(eg){const x=c.createGain();x.gain.value=.5;s.connect(x);x.connect(eg)}s.start(t)};
+M.compose=(n,b)=>{if(!voice.ctx)return;ST.compo={bpm:b,n};M.joue('compo')};
+M.tempo=b=>{if(M.style!=='compo')return;ST.compo.bpm=M.bpm=b;t0=next-pas*15/b};
+M.echo=v=>{if(!c||!duck)return;if(!ec){ec=c.createDelay(1);ef=c.createGain();eg=c.createGain();const h=c.createBiquadFilter();h.type='highpass';h.frequency.value=450;eg.connect(ec);ec.connect(h);h.connect(ef);ef.connect(ec);h.connect(duck);ef.gain.value=.45}ec.delayTime.setTargetAtTime(60/M.bpm*.75,c.currentTime,.05);eg.gain.setTargetAtTime(v*.8,c.currentTime,.05)};
+Object.defineProperty(M,'outils',{get(){if(!voice.ctx)return null;if(!G)M.joue(null);if(!M.style)G.gain.setTargetAtTime(.42,c.currentTime,.01);M.echo(ec?eg.gain.value/.8:.3);return{kick,clap,hat,osc,bruit,D,acide:acid2,accord,voix}}});
 M.baisse=b=>{if(G&&M.style)G.gain.setTargetAtTime(b?.15:.42,c.currentTime,.12)};
 // le temps en noires : cale sur la musique, sinon sur l'horloge
 M.temps=()=>M.style&&voice.ok()?Math.max(0,c.currentTime-t0)*M.bpm/60:performance.now()/1000*M.bpm/60;

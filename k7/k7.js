@@ -12,6 +12,7 @@ const clear=()=>{say.textContent='';say.className='';word=null};
 const tidy=t=>t.replace(/[*_#«»"“”]/g,'').replace(/\s+/g,' ').replace(/ ([!?:;])/g,'\u00a0$1').trim().slice(0,320);
 // une replique au hasard, sans repeter tant que la liste n'est pas epuisee
 function pioche(cle,l){let s=(M.sac[cle]||[]).filter(i=>i<l.length);if(!s.length){s=l.map((_,i)=>i);if(s.length>1&&M.sac[cle+'!']!=null)s=s.filter(i=>i!==M.sac[cle+'!'])}const k=s.splice(Math.random()*s.length|0,1)[0];M.sac[cle]=s;M.sac[cle+'!']=k;garde();return l[k]}
+const geste=(...l)=>SQ.joue(l[Math.random()*l.length|0]);
 const mets=t=>t.replaceAll('{n}',M.n||'toi').replaceAll('{f}',R.faux[Math.random()*R.faux.length|0]);
 async function dis(t,doux){t=tidy(mets(t));live.doux=!!doux;$('sr').textContent=t;voice.sag=!doux&&Math.random()<.22;const b=await voice.make(t);clear();const w=new Promise(r=>live.end=r);live.busy=false;live.start(t,b);await w}
 const verrou=v=>{occupe=v;$('send').disabled=v;document.querySelectorAll('#cmd button').forEach(b=>b.disabled=v)};
@@ -34,16 +35,17 @@ const prenom=t=>{const w=t.normalize('NFC').replace(/^\s*(salut|bonjour|hello|co
 async function recoit(t){
   if(occupe)return;verrou(true);mine.textContent=t;attente();
   const dur=GRAVE.test(t)?R.grave:PEINE.test(t)?R.peine:null;
-  if(dur){await dis(dur,true);if(demandeNom)demandeNom=true;verrou(false);tableau();return}
+  if(dur){SQ.joue('calme');await dis(dur,true);if(demandeNom)demandeNom=true;verrou(false);tableau();return}
   if(demandeNom){const n=prenom(t);if(!n||/[?]/.test(t)){await dis(R.pasnom);verrou(false);return}
-    M.n=n;demandeNom=false;garde();voice.blip(true);await dis(R.enchante);tableau();verrou(false);return}
-  if(!reste()){await dis(pioche('fini',R.fini));verrou(false);return}
-  const s=R.sujets.find(([x])=>x.test(t)),serieux=s&&s===R.sujets[R.sujets.length-1];let o,ia=false;
+    M.n=n;demandeNom=false;garde();voice.blip(true);geste('pouce','bravo','coeur');await dis(R.enchante);tableau();verrou(false);return}
+  const od=R.ordres.find(([x])=>x.test(t));if(od){voice.blip(true);live.glitch=.6;SQ.joue(od[1]);self.derniereIA=false;await dis(pioche('o'+od[1],od[2]));tableau();verrou(false);return}
+  if(!reste()){geste('hausse');await dis(pioche('fini',R.fini));verrou(false);return}
+  const s=R.sujets.find(([x])=>x.test(t)),serieux=s&&s===R.sujets[R.sujets.length-1];let o,ia=false;SQ.joue('pense');
   if(serieux)o=pioche('s'+R.sujets.length,s[1]);else try{o=await voeu(t);ia=true}catch{o=s?pioche('s'+R.sujets.indexOf(s),s[1]):pioche('vide',R.vide)}
-  M.voeux++;M.h.push({v:t.slice(0,120),t:o.slice(0,200)});M.h=M.h.slice(-5);garde();voice.blip(true);live.glitch=.9;
+  M.voeux++;M.h.push({v:t.slice(0,120),t:o.slice(0,200)});M.h=M.h.slice(-5);garde();voice.blip(true);live.glitch=.9;geste('toi','hausse','pouce','montre','muscle');
   await dis(o);self.derniereIA=ia;tableau();verrou(false)}
 form.addEventListener('submit',e=>{e.preventDefault();const t=txt.value.trim();if(!t||occupe)return;txt.value='';txt.blur();recoit(t)});
-$('cmd').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||occupe)return;verrou(true);mine.textContent='';live.glitch=.7;self.derniereIA=false;tableau();await dis(pioche(b.dataset.c,R[b.dataset.c]));verrou(false)});
+$('cmd').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||occupe)return;verrou(true);mine.textContent='';live.glitch=.7;self.derniereIA=false;tableau();geste(...{motive:['muscle','saute','toi','bravo'],rire:['rigole','danse','hausse'],flemme:['accroupi','etire'],compli:['coeur','bisou','pouce','bravo']}[b.dataset.c]);await dis(pioche(b.dataset.c,R[b.dataset.c]));verrou(false)});
 // ------ reveil : on frotte la cassette ------
 let frot=0,reveil=false;
 // iPhone : le son n'est permis que dans certains gestes (lever le doigt, toucher). On retente a chacun, tant qu'il ne tourne pas.
@@ -67,7 +69,7 @@ async function sort(){
   if(reveil)return;reveil=true;live.glitch=1.4;live.goal=0;live.intro=false;live.talk=true;live.eg=0;live.frame(NEAR);$('intro').classList.remove('on');
   if(!leve&&!voice.ok())await Promise.race([new Promise(r=>levees.push(r)),pause(4000)]); // seulement si le son n'est pas deja ouvert
   setTimeout(()=>{try{bande?.s.stop()}catch{}bande=null},900);
-  voice.blip(true);await pause(1500);$('intro').hidden=true;$('ui').classList.add('on','talk');
+  voice.blip(true);await pause(1500);$('intro').hidden=true;$('ui').classList.add('on','talk');SQ.joue('salut');
   const j=jour(),hier=jour(new Date(Date.now()-864e5));nouveau=M.vu!==j;if(nouveau){M.j=M.vu===hier||!M.vu?M.j+1:1;M.voeux=0;M.vu=j}garde();
   demandeNom=!M.n;tableau();etatSon();
   if(demandeNom)await dis(APP?R.transfert:R.premier);

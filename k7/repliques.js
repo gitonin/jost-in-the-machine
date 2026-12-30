@@ -30,6 +30,17 @@ self.K7={
   [/bonne ann|2027|r[ée]solution/i,['Bonne année ! Ma résolution : retrouver l’autre face de ma cassette. Et toi, garde les tiennes toutes petites.']],
   [/nul(le)? ton|t.es (nul|b[eê]te|con|d[ée]bile|idiot)|ta gueule|merde|stupide/i,['Tu as raison, j’ai été copié en vitesse. Mais j’ai de très bonnes intentions, et presque tous mes points.','C’est noté. Enfin, c’était noté. J’ai déjà oublié, et je t’aime bien.']],
   [/regime|r[ée]gime|maigrir|kilo|m[ée]dicament|docteur|m[ée]decin|sympt|bourse|crypto|investi|placement|pr[eê]t\b|cr[ée]dit/i,['Là, demande à quelqu’un dont c’est le métier. Moi, je suis une cassette, mon conseil le plus sérieux, c’est le fromage.']]],
+ // il obeit : [mots, geste, repliques] ; gratuit, sans voeu
+ ordres:[
+  [/\b(danse|dance)/i,'danse',['Attention, je n’ai pas de rythme, mais j’ai du volume !','C’est ma chorégraphie du canard triste. Regarde-moi ce bassin !']],
+  [/\b(saute|bondis)/i,'saute',['Hop ! Hop ! Je ne sens plus mes genoux. Ah non, je n’en ai pas.']],
+  [/accroupi|assieds|assis\b/i,'accroupi',['Je descends. Pour remonter, il me faudra une subvention.']],
+  [/(fais|dis).{0,12}(coucou|salut|bonjour)|salue/i,'salut',['Coucou ! Je salue aussi la personne derrière toi. Non, je plaisante. Enfin, je crois.']],
+  [/muscle|biceps|costaud/i,'muscle',['Admire ! Du muscle pur. Enfin, du point pur.']],
+  [/bisou|embrasse/i,'bisou',['Tiens, un bisou. Il est un peu pixelisé, mais il est sincère.']],
+  [/applaudi|bravo/i,'bravo',['Bravo toi ! Bravo moi ! Bravo les gens !']],
+  [/[ée]tire|r[ée]veille-toi/i,'etire',['Aaah, ça craque de partout. C’est la bande.']],
+  [/(retourne|tourne)[- ]?(toi|vire|la t[êe]te)|regarde (autour|derri)/i,'regarde',['Je regarde à gauche. Je regarde à droite. J’ai déjà oublié la gauche.']]],
  vide:['J’ai tout entendu, et compris presque un mot sur deux. Conclusion : tu vas y arriver.','C’est exactement ce que dirait un génie. Ou une huître. Dans les deux cas, fonce.','Je n’ai pas la réponse, elle était sur l’autre face. Mais j’ai confiance en la tienne.','Vœu reçu ! Il est exaucé. Pas aujourd’hui, pas exactement, mais l’énergie est là.','Je vais y réfléchir très fort. Voilà. Fais le truc simple d’abord, et garde le sourire pour après.','Attends, je rembobine… Oui. Alors : commence petit, finis fort, et mange un truc.','Mon analyse est formelle : c’est une bonne idée, ou une très bonne anecdote.','Tu poses de bonnes questions. Moi, j’ai de bonnes hésitations. On fait une belle équipe.','Dans ces cas-là, je fais comme la moquette : je reste calme, et je soutiens tout le monde.','Alors là, un seul conseil : respire, redresse-toi, et fais semblant de savoir. Tout le monde fait ça.'],
  fini:['Plus de vœux pour aujourd’hui, ma bande chauffe ! Reviens demain. Les boutons, eux, marchent encore.','Trois vœux, c’est la règle des génies. Demain, j’en aurai trois tout neufs. En attendant, les boutons !'],
  grave:'Là, j’arrête de plaisanter. Ce que tu dis compte vraiment. Parle à quelqu’un maintenant : le 3114 répond jour et nuit, c’est gratuit. En danger immédiat, appelle le 15 ou le 112.',

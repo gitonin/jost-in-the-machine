@@ -32,7 +32,7 @@ const voice={on:true,ctx:null,id:0,wait:new Map(),
   blip(ok){const c=this.ctx;if(!c||!this.on)return;(ok?[523,659,988]:[120,96]).forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.09;o.type=ok?'sine':'sawtooth';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(ok?.10:.07,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+(ok?.6:.25));o.connect(g);g.connect(this.comp);o.start(t);o.stop(t+.7)})}
 };
 // ====== le personnage : bouche, paupieres, tete ======
-const live={t:0,e:0,eg:0,cyE:1.2,fit(){},far:1,intro:true,talk:false,morph:1,goal:1,gone:0,leaving:false,real:.5,realGoal:.62,glitch:.9,ng:3,open:0,wide:1,blink:0,head:[0,0,0],q:'',i:0,cum:[],t0:0,aud:null,done:true,busy:false,nb:2.5,frame(){},
+const live={t:0,e:0,eg:0,cyE:1.2,fit(){},far:1,intro:true,talk:false,morph:1,goal:1,gone:0,leaving:false,real:.5,realGoal:.62,glitch:.9,ng:3,open:0,wide:1,hx:0,hy:1.62,hz:0,promene(){},blink:0,head:[0,0,0],q:'',i:0,cum:[],t0:0,aud:null,done:true,busy:false,nb:2.5,frame(){},
   now(){const p=performance.now();if(this.aud!=null&&voice.ctx){const c=voice.ctx.currentTime;if(c!==this.vuT){this.vuT=c;this.vuP=p}else if(p-this.vuP>450){this.t0=p-(c-this.aud)*1000;this.aud=null;return(p-this.t0)/1000}return c-this.aud}return(p-this.t0)/1000},
   start(q,b,wait,cues){this.q=q;this.i=0;this.done=false;this.wait=wait;let t=0;const w=[...q].map(ch=>{const o=t;t+=/[.!?…。！？]/.test(ch)?.30:/[,;:，、：；—]/.test(ch)?.16:/\p{Script=Han}/u.test(ch)?.21:.058;return o});q=[...q];this.chars=q;const k=b?Math.max(.1,b.duration-.12)/t:1;this.cum=w.map(v=>v*k);this.len=b?b.duration:t;
     if(cues){let i=0;for(const[m,a,z]of cues){const c=[...m],o=w[i]??0,e=i+c.length<w.length?w[i+c.length]:t;for(let j=0;j<c.length&&i+j<w.length;j++)this.cum[i+j]=a+(z-a)*Math.min(1,(w[i+j]-o)/Math.max(.01,(e-o)*.93));i+=c.length}this.len=cues.fin}
@@ -51,7 +51,7 @@ const live={t:0,e:0,eg:0,cyE:1.2,fit(){},far:1,intro:true,talk:false,morph:1,goa
     this.open+=(o-this.open)*(1-Math.exp(-dt*24));this.wide+=(w-this.wide)*(1-Math.exp(-dt*13));
     this.nb-=dt;if(this.nb<0)this.nb=2+Math.random()*3.5;this.blink=this.nb<.18?Math.sin(this.nb/.18*Math.PI):0;
     const sp=this.done?0:1,g=1-Math.exp(-dt*4),T=calm?[0,0,0]:[.07*Math.sin(time*.7)+sp*.05*Math.sin(time*2.1),.02*Math.sin(time*.9)+sp*.035*Math.sin(time*3.3)+(this.busy?-.07:0),.02*Math.sin(time*.5)+(this.busy?.07:0)];
-    for(let k=0;k<3;k++)this.head[k]+=(T[k]-this.head[k])*g;
+    SQ.pas(dt,time,{parle:!this.done,doux:this.doux,calme:!!this.goal});const q=SQ.tete();for(let k=0;k<3;k++)this.head[k]+=(T[k]*(calm?1:.8)+q[k]-this.head[k])*(1-Math.exp(-dt*9));
   }};
 const moteur=()=>{
 const c=document.getElementById('c'),msg=document.getElementById('msg');
@@ -62,13 +62,15 @@ precision highp float;precision highp int;
 float h1(float n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}
 `;
 // physique : chaque grain est tenu par un ressort, le doigt le chasse
-const SIM=H+`layout(location=0) in vec3 p;layout(location=4) in vec3 off;layout(location=5) in vec3 vel;layout(location=6) in vec3 alt;
+const SIM=H+`layout(location=7) in vec3 osv;uniform mat4 os[16];
+mat4 peau(){return os[int(osv.x*255.+.5)]*(1.-osv.z)+os[int(osv.y*255.+.5)]*osv.z;}
+layout(location=0) in vec3 p;layout(location=4) in vec3 off;layout(location=5) in vec3 vel;layout(location=6) in vec3 alt;
 uniform vec3 lo,hi,eye,ray,push;uniform float dt,time,force,rad,hold,morph;
 out vec3 oOff;out vec3 oVel;
 vec3 flow(vec3 q){return vec3(sin(q.y*7.+time*.9)+cos(q.z*9.-time),sin(q.z*8.+time*.7)+cos(q.x*7.+time*1.1),sin(q.x*9.-time*.8)+cos(q.y*6.+time));}
 void main(){
   float id=float(gl_VertexID),r=h1(id+.5),r2=h1(id+7919.);
-  vec3 hm=lo+p*(hi-lo),q=hm+off,a=vec3(0),eq=(alt*2.-hm)*smoothstep(r*.5,r*.5+.5,morph),dv=off-eq;
+  vec3 hm=lo+p*(hi-lo),q=mix((peau()*vec4(hm,1.)).xyz,hm,step(.5,morph))+off,a=vec3(0),eq=(alt*2.-hm)*smoothstep(r*.5,r*.5+.5,morph),dv=off-eq;
   float k=mix(5.,17.,r*r)*hold,l=length(dv);
   a-=dv*k+vel*2.*sqrt(k+.4)*.62;
   a+=flow(q*1.3+r*.6)*min(l,.5)*4.2;
@@ -79,7 +81,10 @@ void main(){
   oVel=vel+a*dt;float s=length(oVel);if(s>5.)oVel*=5./s;
   oOff=off+oVel*dt;
 }`;
-const PV=H+`layout(location=0) in vec3 p;layout(location=1) in vec3 col;layout(location=2) in vec3 nor;layout(location=3) in float sz;layout(location=4) in vec3 off;layout(location=6) in vec3 alt;
+const PV=H+`layout(location=7) in vec3 osv;uniform mat4 os[16];
+mat4 peau(){return os[int(osv.x*255.+.5)]*(1.-osv.z)+os[int(osv.y*255.+.5)]*osv.z;}
+uniform vec2 mains;
+layout(location=0) in vec3 p;layout(location=1) in vec3 col;layout(location=2) in vec3 nor;layout(location=3) in float sz;layout(location=4) in vec3 off;layout(location=6) in vec3 alt;
 uniform vec3 lo,hi,eye,right,up,fwd,head;uniform vec2 mouth;uniform float blink,morph,real,glitch,gone,ghost,doux;uniform vec2 proj;uniform float px,time,fd,fy,pre,maxp,fat;
 out vec4 vc;out float vs;
 void main(){
@@ -118,13 +123,15 @@ void main(){
     float w=smoothstep(1.44,1.54,home.y);vec3 P=vec3(0.,1.47,.01),v=mv-P;float ya=head.x*w,pi=head.y*w,ro=head.z*w;
     v.xz=mat2(cos(ya),-sin(ya),sin(ya),cos(ya))*v.xz;v.yz=mat2(cos(pi),sin(pi),-sin(pi),cos(pi))*v.yz;v.xy=mat2(cos(ro),sin(ro),-sin(ro),cos(ro))*v.xy;mv=P+v;
   }
+  {int ib=int(osv.y*255.+.5);float mh=ib==4||ib==5?mains.x:ib==8||ib==9?mains.y:1.;if(mh<.5&&mo<.5){gl_Position=vec4(2,2,2,1);gl_PointSize=1.;return;}
+    mat4 k=peau();mv=(k*vec4(mv,1.)).xyz;n=normalize(mat3(k)*n);}
   vec3 eq=(alt*2.-home)*mo,q=mv+off;q=mix(q,home+off,mo);float l=length(off),loose=smoothstep(.004,.05,length(off-eq));
   // disparition : des epaules vers le visage, grain par grain
   float hh=(home.y-1.05)/.42,th=.52*clamp(hh,0.,1.)+.20*clamp((home.y-1.47)/.31,0.,1.)+.12*r3,gn=smoothstep(th,th+.15,gone*1.06)*(1.-mo);
   if(gn>0.){float g2=gn*gn;q+=vec3((r-.5)*.5+.10*sin(home.y*9.+time*1.3),.10+.55*r2,(r3-.5)*.4+.08*cos(home.x*9.+time))*g2;loose=max(loose,min(1.,gn*1.6));}
   if(glitch>.01){float b=floor(q.y*34.)+80.,k=floor(time*13.);q.x+=(h1(b*7.+k)-.5)*step(1.-glitch*.55,h1(b*3.+k*1.7))*.22*glitch;}
   // la copie a perdu des morceaux : des carres manquent, sauf sur le visage, et changent de place
-  {vec3 ce=floor(home*vec3(30.,38.,24.)+100.);float tk=floor(time*.35+h1(dot(ce,vec3(1.,57.,113.)))*4.);if(h1(dot(ce,vec3(1.,57.,113.))+tk*17.)<.17*(1.-doux)&&home.y<1.485&&mo<.05){gl_Position=vec4(2,2,2,1);gl_PointSize=1.;return;}}
+  {vec3 ce=floor(home*vec3(38.,46.,30.)+100.);float tk=floor(time*.35+h1(dot(ce,vec3(1.,57.,113.)))*4.);if(h1(dot(ce,vec3(1.,57.,113.))+tk*17.)<.085*(1.-doux)&&home.y<1.44&&osv.x*255.<3.5&&mo<.05){gl_Position=vec4(2,2,2,1);gl_PointSize=1.;return;}}
   float s=sz*.008*fat;
   // une partie des grains quitte le corps et s'eleve
   float dust=step(.976,r2)*(1.-pre),life=fract(time*(.05+.07*r3)+r);
@@ -134,7 +141,7 @@ void main(){
   if(pre>.5&&(l>.012||gn>.03||nv<.05)||face<.01||z<.1){gl_Position=vec4(2,2,2,1);gl_PointSize=1.;return;}
   float coc=.052*abs(z-fd)+.0085*smoothstep(.3,1.55,abs(q.y-fy))*(1.-mo)+.012*loose*r3;
   coc*=(.55+.9*r3)*mix(1.,.45,mo*loose);
-  float size=s*mix(1.,.62,mo)*(1.05+.75*r)*mix(1.,1.35,smoothstep(1.46,1.5,home.y)),big=size+coc;
+  float size=s*mix(1.,.62,mo)*(1.05+.75*r)*mix(1.,1.22,smoothstep(1.46,1.5,home.y)),big=size+coc;
   float pz=pre>.5?s*2.6:big;
   float spp=pz*px/z;gl_PointSize=clamp(spp,pre>.5?1.:1.4,maxp);
   float a=clamp(size*size/(big*big)*1.25,.035,1.)*face*(1.-gn*gn)*min(1.,spp*spp/1.96+.25);
@@ -149,7 +156,7 @@ void main(){
   float tw=pow(.5+.5*sin(time*(1.2+3.*r3)+r*60.),6.);
   float spark=step(.985,r)*(1.-pre);
   vc=vec4(L*a,a);
-  if(spark>.5){vc=vec4((L*.6+vec3(.45,.6,1.)*.6)*tw*.8*face*(1.-gn*gn)*mix(1.,.12,smoothstep(1.44,1.5,home.y)),0.);gl_PointSize=min(gl_PointSize*1.5+1.5,maxp);}
+  if(spark>.5){vc=vec4((L*.6+vec3(.45,.6,1.)*.6)*tw*.8*face*(1.-gn*gn)*mix(1.,.10,max(smoothstep(1.38,1.46,home.y),step(3.5,osv.y*255.)*step(osv.y*255.,9.5)*step(.5,abs(osv.y*255.-6.5)))),0.);gl_PointSize=min(gl_PointSize*1.5+1.5,maxp);}
   if(dust>.5){float f=sin(life*3.1416)*(1.-gn);vc=vec4((L*.7+vec3(.25,.42,.95)*.5)*f*(.25+.6*tw)*clamp(a*3.,.12,.7),0.);}
   vs=clamp(coc/(size+1e-5)*.25,0.,1.);
   vec3 b=e*(1.-(pre>.5?0.:(.022+coc)/z));
@@ -231,6 +238,8 @@ function ghostCloud(){
   return{m:{n,lo,hi},raw};
 }
 async function load(){
+  {const k=await(await fetch('tonin.json?v=1')).json(),z=await fetch('tonin.bin?v=1');if(!z.ok)throw 0;const rd=z.body.getReader(),q=[];let g=0;for(;;){const{done,value}=await rd.read();if(done)break;q.push(value);g+=value.length;msg.textContent=T().load+' '+(g/1e6).toFixed(1).replace('.',',')+T().mb}
+    SQ.init(k.j);return{m:k,raw:await new Response(new Blob(q).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}}
   if(GHOST)return ghostCloud();
   const r=await fetch('../points.json');if(!r.ok)throw 0;
   const rd=r.body.getReader(),parts=[];let got=0;
@@ -246,15 +255,15 @@ function prog(v,f,tf){
   const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return{p,u};
 }
 function start({m,raw}){
-  const n=m.n,xyz=new Uint16Array(raw,0,n*3),rgb=new Uint8Array(raw,n*6,n*3),nr=new Uint8Array(raw,n*9,n*3),sz=new Uint8Array(raw,n*12,n);
+  const n=m.n,xyz=new Uint16Array(raw,0,n*3),rgb=new Uint8Array(raw,n*6,n*3),nr=new Uint8Array(raw,n*9,n*3),sz=new Uint8Array(raw,n*12,n),oa=new Uint8Array(raw,n*13,n),ob=new Uint8Array(raw,n*14,n),ow=new Uint8Array(raw,n*15,n);
   const S=16,buf=new ArrayBuffer(n*S),a16=new Uint16Array(buf),a8=new Uint8Array(buf);
-  for(let i=0;i<n;i++)for(let k=0;k<3;k++){a16[i*8+k]=xyz[k*n+i];a8[i*S+6+k]=rgb[k*n+i];a8[i*S+9+k]=nr[k*n+i];a8[i*S+12]=sz[i]}
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++){a16[i*8+k]=xyz[k*n+i];a8[i*S+6+k]=rgb[k*n+i];a8[i*S+9+k]=nr[k*n+i];a8[i*S+12]=sz[i]}for(let i=0;i<n;i++){a8[i*S+13]=oa[i];a8[i*S+14]=ob[i];a8[i*S+15]=ow[i]}
   const st=new Float32Array(n*6);
   for(let i=0;i<n;i++){const a=Math.random()*6.283,y=Math.random()*2-1,R=calm?0:.5+1.7*Math.random(),q=Math.sqrt(1-y*y);st[i*6]=Math.cos(a)*q*R;st[i*6+1]=y*R*.8+.4*(calm?0:1);st[i*6+2]=Math.sin(a)*q*R;st[i*6+3]=calm?0:-Math.sin(a)*1.6;st[i*6+5]=calm?0:Math.cos(a)*1.6}
   const mk=(d,u)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,u);return b};
   const base=mk(buf,gl.STATIC_DRAW),sb=[mk(st,gl.DYNAMIC_COPY),mk(st,gl.DYNAMIC_COPY)];
   const vao=sb.map(b=>{const v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,base);
-    [[0,3,gl.UNSIGNED_SHORT,0],[1,3,gl.UNSIGNED_BYTE,6],[2,3,gl.BYTE,9],[3,1,gl.UNSIGNED_BYTE,12]].forEach(([l,k,t,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,t,true,S,o)});
+    [[0,3,gl.UNSIGNED_SHORT,0],[1,3,gl.UNSIGNED_BYTE,6],[2,3,gl.BYTE,9],[3,1,gl.UNSIGNED_BYTE,12],[7,3,gl.UNSIGNED_BYTE,13]].forEach(([l,k,t,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,t,true,S,o)});
     gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,3,gl.FLOAT,false,24,12);return v});
   const alt=new Int16Array(n*4);{const k=document.createElement('canvas');k.width=640;k.height=460;const x=k.getContext('2d',{willReadFrequently:true}),B=(a,b,w,h,q)=>{x.beginPath();x.roundRect(a,b,w,h,q)};
     // la cassette, dessinee en points : coque, etiquette, fenetre, bobines
@@ -284,14 +293,14 @@ function start({m,raw}){
   const camera=()=>{const as=w/h,near=Math.max(1.06/TN,.50/(TN*as)),D=near*zm,cy=.9+(1.5-.9)*Math.max(0,Math.min(1,(1-zm)/.6))-.03*live.t-.42*live.far,a=yaw+sw,
     f=[-Math.sin(a)*Math.cos(pit),-Math.sin(pit),-Math.cos(a)*Math.cos(pit)],r=[Math.cos(a),0,-Math.sin(a)],
     u=[-Math.sin(a)*Math.sin(pit),Math.cos(pit),-Math.cos(a)*Math.sin(pit)];
-    const cz=cy+(live.cyE-cy)*live.e;cam={f,r,u,e:[-f[0]*D,cz-f[1]*D,-f[2]*D],D,as,pr:[1/(TN*as),1/TN]}};
+    const su=Math.max(0,Math.min(1,(1.12-zm)/.4))*(1-live.e),cz=cy+(live.hy-1.62)*(.35+.65*su)+(live.cyE-cy)*live.e,cx=live.hx*su,cq=live.hz*su*.6;cam={f,r,u,e:[cx-f[0]*D,cz-f[1]*D,cq-f[2]*D],D,as,pr:[1/(TN*as),1/TN]}};
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const world=(k,i)=>m.lo[k]+xyz[k*n+i]*(m.hi[k]-m.lo[k])/65535;
-  const onBody=(x,y)=>{if(live.goal)return true;const X=x/c.clientWidth*2-1,Y=1-y/c.clientHeight*2;for(let i=0;i<n;i+=53){const e=[world(0,i)-cam.e[0],world(1,i)-cam.e[1],world(2,i)-cam.e[2]],z=dot(e,cam.f),dx=(dot(e,cam.r)*cam.pr[0]/z-X)*c.clientWidth/2,dy=(dot(e,cam.u)*cam.pr[1]/z-Y)*c.clientHeight/2;if(dx*dx+dy*dy<676)return true}return false};
+  const onBody=(x,y)=>{if(live.goal)return true;const X=x/c.clientWidth*2-1,Y=1-y/c.clientHeight*2;for(let i=0;i<n;i+=71){const w=SQ.ou(ow[i]>127?ob[i]:oa[i],[world(0,i),world(1,i),world(2,i)]),e=[w[0]-cam.e[0],w[1]-cam.e[1],w[2]-cam.e[2]],z=dot(e,cam.f),dx=(dot(e,cam.r)*cam.pr[0]/z-X)*c.clientWidth/2,dy=(dot(e,cam.u)*cam.pr[1]/z-Y)*c.clientHeight/2;if(dx*dx+dy*dy<676)return true}return false};
   const P={x:0,y:0,on:false,force:0,push:[0,0,0]};let fy=1.62,fT=1.62,touched=-9e9,hint=true;
   const ray=()=>{const X=(P.x/c.clientWidth*2-1)/cam.pr[0],Y=(1-P.y/c.clientHeight*2)/cam.pr[1],d=[0,1,2].map(k=>cam.f[k]+cam.r[k]*X+cam.u[k]*Y),l=Math.hypot(...d);return d.map(v=>v/l)};
   const shove=(x,y,dt)=>{const s=2*TN*cam.D/c.clientHeight/Math.max(dt,.008),dx=(x-P.x)*s,dy=-(y-P.y)*s;P.push=[0,1,2].map(k=>Math.max(-3,Math.min(3,P.push[k]*.5+.5*(cam.r[k]*dx+cam.u[k]*dy))));if(P.on)live.frotte?.(Math.hypot(x-P.x,y-P.y));P.x=x;P.y=y;P.force=1;
-    fT=live.intro||live.talk?1.62:Math.max(.05,Math.min(1.75,cam.e[1]+ray()[1]*cam.D));touched=performance.now();if(hint){hint=false;setTimeout(()=>msg.style.opacity=0,900)}};
+    fT=live.intro||live.talk?live.hy:Math.max(.05,Math.min(1.75,cam.e[1]+ray()[1]*cam.D));touched=performance.now();if(hint){hint=false;setTimeout(()=>msg.style.opacity=0,900)}};
   const ps=new Map();let mode='',pin=0,lt=0;
   const at=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
   c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId)}catch{}const p=at(e);ps.set(e.pointerId,p);pin=0;lt=e.timeStamp;
@@ -308,7 +317,14 @@ function start({m,raw}){
   live.fit=()=>{if(!live.goal)return;const H=c.clientHeight,W=c.clientWidth,top=54,bot=Math.max(top+120,$('end').getBoundingClientRect().top-14),s=Math.min((bot-top)/.80,W*.90/1.0),near=Math.max(1.06/TN,.50/(TN*W/H));
     live.cyE=1.2+((top+bot)/2-H/2)/s;live.eg=1;live.frame(Math.max(.3,H/(2*TN*s)/near))};
   addEventListener('resize',()=>live.fit());
-  live.frame=(z,a=0)=>{tz=z;ty=a+Math.round(yaw/6.2832)*6.2832;tp=.03};
+  // ------ la camera : quand on ne touche a rien, elle tourne, s'approche, recule
+  let plan=null,pt_=0;live.promene=(dt,time,idle,doigt)=>{const h=SQ.ou(1,[-.004,1.62,.07]);live.hx+=(h[0]-live.hx)*(1-Math.exp(-dt*4));live.hz+=(h[2]-.07-live.hz)*(1-Math.exp(-dt*4));live.hy+=(h[1]-live.hy)*(1-Math.exp(-dt*4));
+    if(live.goal||calm||doigt||idle<3.2){plan=null;return}pt_-=dt;const parle=!live.done,z0=SQ.cadre;
+    if(!plan||pt_<0||plan.g!==SQ.geste){const tour=!parle&&!live.doux&&SQ.geste!=='pense'&&Math.random()<.22,gros=(SQ.geste==='poche'||SQ.geste==='regarde')&&Math.random()<.55,s=Math.random()<.5?-1:1;
+      plan={g:SQ.geste,p:parle,z:Math.max(.40,gros?.40+.12*Math.random():z0*(.92+.22*Math.random())),dz:(Math.random()-.5)*.05,v:tour?s*.62:s*(.05+.07*Math.random()),tour};pt_=tour?6.2832/.62:7+5*Math.random();if(!tour){const a=yaw-Math.round(yaw/6.2832)*6.2832;plan.a=Math.max(-1.05,Math.min(1.05,-Math.sign(a||s)*(parle?.12+.22*Math.random():.18+.60*Math.random())));plan.v=Math.abs(plan.v)*-Math.sign(plan.a);ty=yaw}}
+    if(plan.tour)ty+=plan.v*dt;else{const b=Math.round(ty/6.2832)*6.2832,c=b+plan.a;ty+=(c-ty)*(1-Math.exp(-dt*.75));plan.a+=plan.v*dt*.6}
+    plan.z=Math.max(.38,Math.min(1.25,plan.z+plan.dz*dt));tz+=(plan.z-tz)*(1-Math.exp(-dt*.9));tp+=((live.goal?.03:.02+.05*Math.sin(time*.17)+(plan.z>.9?.06:0))-tp)*(1-Math.exp(-dt*.8))};
+  live.frame=(z,a=0)=>{plan=null;tz=z;ty=a+Math.round(yaw/6.2832)*6.2832;tp=.03};
   c.addEventListener('dblclick',()=>{ty=0;tp=.03;tz=live.intro?1.75:live.talk?NEAR:1});
   c.addEventListener('keydown',e=>{const k={ArrowLeft:.25,ArrowRight:-.25}[e.key];if(k){ty+=k;idle=0;e.preventDefault()}});
   c.addEventListener('webglcontextlost',()=>fail(T().fail));
@@ -322,17 +338,17 @@ function start({m,raw}){
     if(real<.3&&time>4){slow=slow*.96+real*.04;if(++cnt>50&&slow>.027){if(N>n*.42){N=Math.floor(N*.76);cnt=0}else if(q>1.35){q=Math.max(1.35,q-.3);cnt=0;dirty=true}}}
     if(dirty){dirty=false;size()}
     hold=Math.min(1,hold+dt*(time<1?.10:.42));
-    const k=1-Math.exp(-dt*6);yaw+=(ty-yaw)*k;pit+=(tp-pit)*k;zm+=(tz-zm)*k;live.far+=((live.intro?1:0)-live.far)*(1-Math.exp(-dt*1.8));live.e+=(live.eg-live.e)*(1-Math.exp(-dt*2.2));live.t+=((live.talk?1:0)-live.t)*(1-Math.exp(-dt*1.8));sw=calm?0:(.42-.33*live.t-.24*live.e)*Math.sin(time*.32);live.step(dt,time,calm);camera();
-    if(now-touched>2600)fT=1.62;fy+=(fT-fy)*(1-Math.exp(-dt*2.4));
+    const k=1-Math.exp(-dt*6);yaw+=(ty-yaw)*k;pit+=(tp-pit)*k;zm+=(tz-zm)*k;live.far+=((live.intro?1:Math.max(0,Math.min(1,(zm-.66)/.55))*.42)-live.far)*(1-Math.exp(-dt*1.8));live.e+=(live.eg-live.e)*(1-Math.exp(-dt*2.2));live.t+=((live.talk?1:0)-live.t)*(1-Math.exp(-dt*1.8));sw=calm?0:(.42-.33*live.t-.24*live.e)*Math.sin(time*.32);live.step(dt,time,calm);live.promene(dt,time,idle,ps.size);camera();
+    if(now-touched>2600)fT=live.hy;fy+=(fT-fy)*(1-Math.exp(-dt*2.4));
     P.force=P.on?Math.max(.55,P.force*Math.exp(-dt*3)):P.force*Math.exp(-dt*9);if(P.force<.01)P.force=0;P.push=P.push.map(v=>v*Math.exp(-dt*7));
     // simulation
-    gl.useProgram(sim.p);const s=sim.u;gl.uniform3fv(s.lo,m.lo);gl.uniform3fv(s.hi,m.hi);gl.uniform3fv(s.eye,cam.e);gl.uniform3fv(s.ray,ray());gl.uniform3fv(s.push,P.push);gl.uniform1f(s.dt,dt);gl.uniform1f(s.time,time);gl.uniform1f(s.force,P.force);gl.uniform1f(s.rad,.105*Math.sqrt(zm));gl.uniform1f(s.hold,hold);gl.uniform1f(s.morph,live.morph);
+    gl.useProgram(sim.p);const s=sim.u;gl.uniform3fv(s.lo,m.lo);gl.uniform3fv(s.hi,m.hi);gl.uniform3fv(s.eye,cam.e);gl.uniform3fv(s.ray,ray());gl.uniform3fv(s.push,P.push);gl.uniform1f(s.dt,dt);gl.uniformMatrix4fv(s['os[0]'],false,SQ.B);gl.uniform1f(s.time,time);gl.uniform1f(s.force,P.force);gl.uniform1f(s.rad,.105*Math.sqrt(zm));gl.uniform1f(s.hold,hold);gl.uniform1f(s.morph,live.morph);
     gl.bindVertexArray(vao[cur]);gl.enable(gl.RASTERIZER_DISCARD);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,tfs[1-cur]);gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,N);gl.endTransformFeedback();gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);gl.disable(gl.RASTERIZER_DISCARD);cur=1-cur;
     // fond
     gl.bindVertexArray(none);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.useProgram(bg.p);gl.uniform1f(bg.u.as,cam.as);gl.uniform2f(bg.u.glow,.5,.56);quad(bg,T[0]);
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
     // volume invisible, puis grains lumineux
-    gl.useProgram(pt.p);cu(pt.u);const u=pt.u,e=[-cam.e[0],fy-cam.e[1],-cam.e[2]];gl.uniform3fv(u.lo,m.lo);gl.uniform3fv(u.hi,m.hi);gl.uniform1f(u.fat,Math.sqrt(n/N));gl.uniform1f(u.time,time);gl.uniform1f(u.fd,dot(e,cam.f)-.115);gl.uniform1f(u.fy,fy);gl.uniform1f(u.morph,live.morph);gl.uniform1f(u.blink,live.blink);gl.uniform1f(u.real,live.real);gl.uniform1f(u.gone,live.gone);gl.uniform1f(u.doux,live.doux?1:0);gl.uniform1f(u.ghost,GHOST?1:0);gl.uniform1f(u.glitch,calm?0:live.glitch);gl.uniform2f(u.mouth,live.open,live.wide);gl.uniform3fv(u.head,live.head);
+    gl.useProgram(pt.p);cu(pt.u);const u=pt.u,e=[-cam.e[0],fy-cam.e[1],-cam.e[2]];gl.uniform3fv(u.lo,m.lo);gl.uniform3fv(u.hi,m.hi);gl.uniform1f(u.fat,Math.sqrt(n/N));gl.uniform1f(u.time,time);gl.uniform1f(u.fd,dot(e,cam.f)-.115);gl.uniform1f(u.fy,fy);gl.uniform1f(u.morph,live.morph);gl.uniform1f(u.blink,live.blink);gl.uniform1f(u.real,live.real);gl.uniform1f(u.gone,live.gone);gl.uniformMatrix4fv(u['os[0]'],false,SQ.B);gl.uniform2fv(u.mains,SQ.mains);gl.uniform1f(u.doux,live.doux?1:0);gl.uniform1f(u.ghost,GHOST?1:0);gl.uniform1f(u.glitch,calm?0:live.glitch);gl.uniform2f(u.mouth,live.open,live.wide);gl.uniform3fv(u.head,live.head);
     gl.bindVertexArray(vao[cur]);gl.colorMask(false,false,false,false);gl.uniform1f(u.pre,1);gl.drawArrays(gl.POINTS,0,N);gl.colorMask(true,true,true,true);
     gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(sky.p);cu(sky.u);gl.uniform1f(sky.u.time,time);gl.bindVertexArray(none);gl.drawArrays(gl.POINTS,0,12500);

@@ -7,6 +7,7 @@ body{background:linear-gradient(#0a0820,#1a1548 60%,#2a1f5e);color:#f3e9ff}
 #intro p{font-size:18px}
 #intro #frotte{font-size:22px;animation:bat 1.8s infinite alternate}
 @keyframes bat{to{opacity:.6}}
+#lance{height:58px;padding:0 30px;border-radius:29px;font-size:19px;background:#ffe3f0;color:#2a0f3c;margin-top:6px}
 #jauge{display:block;width:180px;height:8px;border-radius:4px;background:#ffffff2e;overflow:hidden}#jauge b{display:block;height:100%;width:0;background:#ffd9ea;border-radius:4px;transition:width .15s}
 #intro #go{height:44px;padding:0 18px;font-size:16px;background:none;color:#e4d8ff;text-decoration:underline;text-underline-offset:4px}
 #ui{padding-bottom:max(12px,env(safe-area-inset-bottom));gap:11px}

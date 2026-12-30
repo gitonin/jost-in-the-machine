@@ -49,7 +49,15 @@ let frot=0,reveil=false;
 // iPhone : le son n'est permis que dans certains gestes (lever le doigt, toucher). On retente a chacun, tant qu'il ne tourne pas.
 const etatSon=()=>{const s=$('snd');s.hidden=!voice.ctx||!reveil;s.textContent=!voice.on?'Son coupé':voice.ok()?'Son activé':'Touche pour le son'};
 const debloque=()=>{if(!voice.ctx){voice.unlock();if(voice.ctx)voice.ctx.addEventListener('statechange',()=>{voice.reprend();etatSon()})}if(voice.ctx&&!voice.ok()){try{voice.ctx.resume()?.then(()=>{voice.reprend();etatSon()},()=>{})}catch{}}etatSon()};
-live.frotte=d=>{if(reveil||!live.goal||!pret)return;frot+=Math.min(d,60);$('jauge').firstElementChild.style.width=Math.min(100,frot/11)+'%';live.glitch=Math.max(live.glitch,Math.min(1.2,frot/900));if(frot>1100)sort()};
+// 1. on lance la cassette : ce toucher ouvre le son, comme le bouton du jeu ; 2. on frotte
+let lancee=false,bande=null;
+function lance(){if(lancee||!pret)return;lancee=true;debloque();$('lance').hidden=true;$('frotte').hidden=$('jauge').hidden=$('go').hidden=false;$('etat').textContent='LECTURE ▸';live.glitch=1.1;cadre();
+  const c=voice.ctx;if(!c)return;try{const t=c.currentTime+.02;[[t,150,.5],[t+.16,95,.6]].forEach(([a,f,v])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f,a);o.frequency.exponentialRampToValueAtTime(45,a+.12);g.gain.setValueAtTime(v,a);g.gain.exponentialRampToValueAtTime(.001,a+.16);o.connect(g);g.connect(voice.comp);o.start(a);o.stop(a+.2)});
+    // le bruit de bande qu'on entend en frottant
+    const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(.6+.4*Math.sin(i/90));const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.Q.value=3;f.frequency.value=700;g.gain.value=0;s.connect(f);f.connect(g);g.connect(voice.comp);s.start();bande={s,f,g}}catch{}}
+const gratte=d=>{if(!bande)return;const t=voice.ctx.currentTime;bande.f.frequency.setTargetAtTime(500+Math.min(d,60)*45,t,.02);bande.g.gain.cancelScheduledValues(t);bande.g.gain.setTargetAtTime(Math.min(.5,.08+d/70),t,.015);bande.g.gain.setTargetAtTime(0,t+.09,.05)};
+$('lance').addEventListener('click',lance);$('c').addEventListener('click',lance);
+live.frotte=d=>{if(reveil||!live.goal||!pret)return;if(!lancee){levees.push(lance);return}gratte(d);frot+=Math.min(d,60);$('jauge').firstElementChild.style.width=Math.min(100,frot/11)+'%';live.glitch=Math.max(live.glitch,Math.min(1.2,frot/900));if(frot>1100)sort()};
 let pret=false,leve=true,levees=[];
 addEventListener('pointerdown',()=>leve=false,true);
 for(const n of['pointerdown','touchstart','pointerup','touchend','mouseup','click','keydown'])addEventListener(n,()=>{if(pret)debloque()},{capture:true,passive:true});
@@ -57,7 +65,8 @@ for(const n of['pointerdown','touchstart','pointerup','touchend','mouseup','clic
 for(const n of['pointerup','touchend','touchcancel','pointercancel','click'])addEventListener(n,()=>{leve=true;setTimeout(()=>levees.splice(0).forEach(f=>f()),60)},{capture:true,passive:true});
 async function sort(){
   if(reveil)return;reveil=true;live.glitch=1.4;live.goal=0;live.intro=false;live.talk=true;live.eg=0;live.frame(NEAR);$('intro').classList.remove('on');
-  if(!leve)await Promise.race([new Promise(r=>levees.push(r)),pause(4000)]);
+  if(!leve&&!voice.ok())await Promise.race([new Promise(r=>levees.push(r)),pause(4000)]); // seulement si le son n'est pas deja ouvert
+  setTimeout(()=>{try{bande?.s.stop()}catch{}bande=null},900);
   voice.blip(true);await pause(1500);$('intro').hidden=true;$('ui').classList.add('on','talk');
   const j=jour(),hier=jour(new Date(Date.now()-864e5));nouveau=M.vu!==j;if(nouveau){M.j=M.vu===hier||!M.vu?M.j+1:1;M.voeux=0;M.vu=j}garde();
   demandeNom=!M.n;tableau();etatSon();
